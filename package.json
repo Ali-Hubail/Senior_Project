@@ -1,0 +1,30 @@
+{
+  "name": "starter",
+  "private": true,
+  "scripts": {
+    "expo start": "cd apps/mobile && expo start",
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "lint": "turbo lint",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "android": "expo run:android",
+    "ios": "cd apps/mobile && expo run:ios"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "packageManager": "bun@1.1.42",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "version": "1.0.0",
+  "exports": {
+    "Env": "./env.ts"
+  },
+  "dependencies": {
+    "concurrently": "^9.1.2",
+    "expo": "~52.0.27",
+    "react": "18"
+  }
+}

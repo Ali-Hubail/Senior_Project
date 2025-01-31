@@ -86,9 +86,9 @@ const HomeScreen = () => {
                 <View>
                   <View className="flex flex-row justify-start items-center gap-4 my-4">
                     <View className="w-10 h-10 rounded-full border-2 border-black bg-purple-500">
-                      <Text className="text-white">{session.user.name[0]}</Text>
+                      <Text className="text-white">{chirp.user.name[0]}</Text>
                     </View>
-                    <Text>{session.user.name}</Text>
+                    <Text>{chirp.user.name}</Text>
                   </View>
                 </View>
                 <View>

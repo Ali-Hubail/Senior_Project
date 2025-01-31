@@ -63,6 +63,7 @@ const CustomDrawerContent = () => {
       <Pressable
         onPress={() => {
           authClient.signOut();
+          router.push("/(auth)/sign-in");
         }}
         className="my-20 p-4 justify-self-end"
       >

@@ -12,6 +12,7 @@
 //   baseURL: "http://localhost:8080",
 // });
 // auth-client.ts
+import { emailOTPClient } from "better-auth/client/plugins";
 import { Platform } from "react-native";
 import { createAuthClient } from "better-auth/react";
 import { expoClient } from "@better-auth/expo/client";
@@ -25,6 +26,7 @@ const baseURL = Platform.select({
 
 export const authClient = createAuthClient({
   plugins: [
+    emailOTPClient(),
     expoClient({
       scheme: "exp",
       storage: SecureStore,

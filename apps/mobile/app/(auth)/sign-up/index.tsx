@@ -40,8 +40,16 @@ const SignUpScreen = () => {
         onError: (ctx) => {
           Alert.alert("Error", ctx.error.message);
         },
-        onSuccess: () => {
-          router.push("/(root)/(drawer)/(tabs)/(home)");
+        onSuccess: async () => {
+          await authClient.emailOtp.sendVerificationOtp({
+            email: values.email,
+            type: "email-verification",
+          });
+
+          router.push({
+            pathname: "/(auth)/otp",
+            params: { email: values.email },
+          });
         },
       },
     );

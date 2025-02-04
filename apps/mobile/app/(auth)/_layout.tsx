@@ -1,5 +1,6 @@
-import { Stack } from "expo-router";
-import React from "react";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router, Stack } from "expo-router";
+import { TouchableOpacity } from "react-native";
 
 const Layout = () => {
   return (
@@ -16,6 +17,22 @@ const Layout = () => {
         options={{
           headerShown: true,
           title: "Sign In",
+        }}
+      />
+      <Stack.Screen
+        name="otp/index"
+        options={{
+          headerShown: true,
+          title: `Verify Your Email`,
+          headerTitleStyle: {
+            color: "#000",
+            fontSize: 20,
+          },
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={"#000"} />
+            </TouchableOpacity>
+          ),
         }}
       />
     </Stack>

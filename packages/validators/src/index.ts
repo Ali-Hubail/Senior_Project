@@ -1,4 +1,5 @@
 import { object, string } from "zod";
+const kfupmEmailRegex = /^[A-Za-z0-9._%+-]+@kfupm\.edu\.sa$/;
 
 const getPasswordSchema = (type: "password" | "confirmPassword") =>
   string({ required_error: `${type} is required` })
@@ -8,7 +9,11 @@ const getPasswordSchema = (type: "password" | "confirmPassword") =>
 const getEmailSchema = () =>
   string({ required_error: "Email is required" })
     .min(1, "Email is required")
-    .email("Invalid email");
+    .email("Invalid email")
+    .refine(
+      (val) => kfupmEmailRegex.test(val),
+      (val) => ({ message: `Only accepts KFUPM students` }),
+    );
 
 const getNameSchema = () =>
   string({ required_error: "Name is required" })

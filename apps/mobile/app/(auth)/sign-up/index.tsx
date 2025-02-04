@@ -41,11 +41,6 @@ const SignUpScreen = () => {
           Alert.alert("Error", ctx.error.message);
         },
         onSuccess: async () => {
-          await authClient.emailOtp.sendVerificationOtp({
-            email: values.email,
-            type: "email-verification",
-          });
-
           router.push({
             pathname: "/(auth)/otp",
             params: { email: values.email },

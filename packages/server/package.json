@@ -24,7 +24,10 @@
     "@libsql/kysely-libsql": "^0.4.1",
     "@repo/db": "*",
     "@trpc/server": "^11.0.0-rc.729",
-    "better-auth": "^1.1.14"
+    "@types/nodemailer": "^6.4.17",
+    "better-auth": "^1.1.14",
+    "nodemailer": "^6.10.0",
+    "resend": "^4.1.1"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",

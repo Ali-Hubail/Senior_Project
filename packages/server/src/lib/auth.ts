@@ -6,7 +6,6 @@ import { db } from "@repo/db/client";
 import { emailOTP, oAuthProxy, openAPI, twoFactor } from "better-auth/plugins";
 import { accounts, sessions, users, verifications } from "@repo/db/schema";
 import { expo } from "@better-auth/expo";
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 const transporter = nodemailer.createTransport({
   service: "gmail",

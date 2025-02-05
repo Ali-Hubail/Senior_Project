@@ -86,7 +86,7 @@ const HomeScreen = () => {
         </View>
         <View className="justify-center items-center">
           <Image
-            source={require("/Users/modarwish/Documents/Senior_Project/apps/mobile/assets/images/adaptive-icon.png")}
+            source={require("@/assets/images/adaptive-icon.png")}
             className="w-80 h-80 rounded-lg "
             resizeMode="cover"
           />

@@ -1,5 +1,6 @@
 import { object, string } from "zod";
 const kfupmEmailRegex = /^[A-Za-z0-9._%+-]+@kfupm\.edu\.sa$/;
+const nameRegex = /^[a-zA-Z ]*$/;
 
 const getPasswordSchema = (type: "password" | "confirmPassword") =>
   string({ required_error: `${type} is required` })
@@ -18,7 +19,11 @@ const getEmailSchema = () =>
 const getNameSchema = () =>
   string({ required_error: "Name is required" })
     .min(1, "Name is required")
-    .max(50, "Name must be less than 50 characters");
+    .max(50, "Name must be less than 50 characters")
+    .refine(
+      (val) => nameRegex.test(val),
+      (val) => ({ message: `Only accepts characters` }),
+    );
 
 export const signUpSchema = object({
   name: getNameSchema(),

@@ -31,7 +31,9 @@
 import { Pressable, Text, View, Image } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { authClient } from "@/lib/auth-client";
-
+// export default function Index() {
+//   return <Redirect href="/otp" />;
+// }
 export default function Index() {
   const { data: session } = authClient.useSession();
   const router = useRouter();

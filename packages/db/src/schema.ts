@@ -4,7 +4,7 @@ import {
   relations,
   sql,
 } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
  id: text("id").primaryKey(),
@@ -84,9 +84,20 @@ export const chirpUserRelation = relations(chirps, ({ one }) => ({
   }),
 }));
 
+// Capstone related schemas
+
+export const ideas = pgTable('ideas', {
+  id: text('id').primaryKey().default(sql`uuid_generate_v4()`),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  creatorId: text('creator_id').notNull().references(() => users.id), // Adjusted to `text`
+});
+
 export type Session = InferSelectModel<typeof sessions>;
 export type User = InferSelectModel<typeof users>;
 export type Account = InferSelectModel<typeof accounts>;
 export type ReadChirp = InferSelectModel<typeof chirps>;
 export type WriteChirp = InferInsertModel<typeof chirps>;
+
+export type Idea = InferSelectModel<typeof ideas>;
 

@@ -41,3 +41,4 @@ yarn-error.log*
 *.pem
 .vscode
 .expo
+bun.lockb

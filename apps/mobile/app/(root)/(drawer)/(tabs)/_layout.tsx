@@ -16,6 +16,14 @@ const RootLayout = () => {
         }}
       />
       <Tabs.Screen
+        name="(clubs)"
+        options={{
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="people-outline" size={24} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="(profile)"
         options={{
           title: "Profile",

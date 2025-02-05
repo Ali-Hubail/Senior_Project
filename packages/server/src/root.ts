@@ -1,12 +1,14 @@
 import { chirpRouter } from "./routers/chirp";
 import { dashboardRouter } from "./routers/dashboard";
 import { demo } from "./routers/demo";
+import { eventRouter } from "./routers/viewEvents";
 import { createTRPCRouter } from "./trpc";
 
 export const appRouter = createTRPCRouter({
   demo: demo,
   chirp: chirpRouter,
   dashboard: dashboardRouter,
+  events: eventRouter,
 });
 
 // export type definition of API

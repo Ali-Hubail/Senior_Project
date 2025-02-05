@@ -99,7 +99,7 @@ export default function Index() {
             }}
           >
             <Image
-              source={require("/Users/alimohammed/Desktop/Senior Project/apps/mobile/assets/images/line.png")}
+              source={require("@/assets/images/line.png")}
               style={{
                 width: 400,
                 height: 50,

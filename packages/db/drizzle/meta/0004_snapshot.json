@@ -93,12 +93,9 @@
           "name": "accounts_user_id_users_id_fk",
           "tableFrom": "accounts",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -159,6 +156,7 @@
           "columnsTo": [
             "id"
           ],
+
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -296,6 +294,7 @@
           "columnsTo": [
             "id"
           ],
+
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -308,6 +307,7 @@
           "columns": [
             "token"
           ]
+
         }
       },
       "policies": {},
@@ -401,6 +401,7 @@
           "columns": [
             "email"
           ]
+
         }
       },
       "policies": {},
@@ -469,3 +470,4 @@
     "tables": {}
   }
 }
+

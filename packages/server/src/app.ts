@@ -3,6 +3,8 @@ import { trpcServer } from "@hono/trpc-server"; // Deno 'npm:@hono/trpc-server'
 import { appRouter, createTRPCContext } from "./index";
 import { cors } from "hono/cors";
 import { auth } from "./lib/auth";
+import { renderTrpcPanel } from "trpc-panel";
+import { demo } from "./routers/demo";
 
 const app = new Hono();
 
@@ -34,6 +36,11 @@ app.use(
 app.get("/", (c) => {
   return c.json({ status: "ok" });
 });
+
+// const apiRoutes = app
+//   .basePath("/api")
+//   .route("/", demo)
+//   .route("/event", eventRoute)
 
 app.use(
   "/trpc/*",

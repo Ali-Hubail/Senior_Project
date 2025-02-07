@@ -1,11 +1,8 @@
 import { TRPCRouterRecord } from '@trpc/server';
 import { protectedProcedure } from '../trpc';
-import { Hono } from 'hono';
 import { z } from 'zod';
-import { sql, asc } from 'drizzle-orm';
+import { sql, asc, eq } from 'drizzle-orm';
 import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest } from '../../../db/src/schema'; // Import the ideas schema
-import { eq } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/postgres-js';
 
 
 // Zod schema for request validation
@@ -37,5 +34,24 @@ export const capstoneRouter = {
         return allIdeas;
     }),
 
+    // get specific detail of idea by its id
+    getIdeaById: protectedProcedure
+    .input((z.string().uuid() ))
+    .query(async ({ ctx, input }) => { //expecting 'id' as input from the user
+        // Query to fetch idea by id
+        const idea = await ctx.db
+        .select({
+            id: ideas.id,
+            title: ideas.title,
+            description: ideas.description,
+        })
+        .from(ideas)
+        .where(eq(ideas.id, input));
+
+        if (!idea || idea.length === 0) {
+            throw new Error('Idea not found');
+        }
+        return idea;
+    }),
 
 } satisfies TRPCRouterRecord;

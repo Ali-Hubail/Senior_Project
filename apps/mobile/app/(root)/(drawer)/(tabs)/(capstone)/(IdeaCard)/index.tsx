@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, Image, TouchableOpacity } from "react-native";
+import { blue } from "react-native-reanimated/lib/typescript/Colors";
 
 interface IdeaCardProps {
   index: number;
@@ -7,7 +8,7 @@ interface IdeaCardProps {
     title: string;
     description: string;
     image: string;
-    major: string;
+    major: string[];
     majorColor: string;
     seats: string;
     seatsColor: string;
@@ -16,16 +17,17 @@ interface IdeaCardProps {
 }
 
 const IdeaCard: React.FC<IdeaCardProps> = ({ index, card, onPressSeeMore }) => {
+  const majors = card.major;
   return (
     <View className="flex-row bg-white p-4 rounded-lg mb-6 shadow-md relative ml-2 mr-2">
       {/* Image */}
       <Image
-        source={{ uri: card.image }}
-        className="w-32 h-32 rounded-lg mr-4 mt-5 bg-black"
+        source={require("@/assets/images/ME_2.png")}
+        className="w-32 h-32 rounded-lg mr-4 mt-5"
       />
 
       {/* Text Content */}
-      <View className="flex-1 pt-5 pl-5">
+      <View className="flex-1 pt-7 pl-5">
         {/* Title */}
         <Text className="text-base font-bold mb-1">{card.title}</Text>
 
@@ -36,7 +38,7 @@ const IdeaCard: React.FC<IdeaCardProps> = ({ index, card, onPressSeeMore }) => {
             {card.description.split(" ").length > 10 ? "..." : ""}
           </Text>
           <View
-            className="py-3 px-4 rounded"
+            className="py-2 px-3 rounded"
             style={{ backgroundColor: card.seatsColor }}
           >
             <Text className="text-black text-s">{card.seats}</Text>
@@ -45,19 +47,25 @@ const IdeaCard: React.FC<IdeaCardProps> = ({ index, card, onPressSeeMore }) => {
 
         {/* Button */}
         <TouchableOpacity
-          className="bg-[#34A853] py-1 px-3 rounded-lg mt-2"
+          className="bg-[#34A853] py-1.5 px-3 rounded-lg mt-2"
           onPress={() => onPressSeeMore(index)}
         >
-          <Text className="text-white text-center text-sm">See more</Text>
+          <Text className="text-white text-center text-lg">See more</Text>
         </TouchableOpacity>
       </View>
 
       {/* Major Label */}
-      <View
-        className={`absolute top-2 right-2 py-1 px-2 rounded`}
-        style={{ backgroundColor: card.majorColor }}
-      >
-        <Text className="text-white text-xs">{card.major}</Text>
+
+      <View className="flex-row absolute top-2 right-2 space-x-2">
+        {majors.map((major, index) => (
+          <View
+            key={index}
+            className="py-1 px-2 rounded ml-1"
+            style={{ backgroundColor: card.majorColor }}
+          >
+            <Text className="text-white text-s">{major}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );

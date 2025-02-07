@@ -22,7 +22,7 @@ interface IdeaCardProps {
   title: string;
   description: string;
   image: string;
-  major: string;
+  major: string[];
   majorColor: string;
   seats: string;
   seatsColor: string;
@@ -60,7 +60,7 @@ const CapstoneScreen: React.FC = () => {
       title: project.title,
       description: project.description,
       image: "https://via.placeholder.com/100", // Static placeholder for the image
-      major: "ME remain", // Static placeholder for the major
+      major: ["ME", "COE"], // Static placeholder for the major
       majorColor: "#FEA400", // Static placeholder for the major color
       seats: `${project.number_of_students ?? 0}/6`, // Map `number_of_students`
       seatsColor: getStudentColor(project.number_of_students), // Conditional color
@@ -131,8 +131,8 @@ const CapstoneScreen: React.FC = () => {
         {/* Featured Project */}
         <View className="bg-white p-4 rounded-lg mb-5 shadow-md ml-2 mr-2">
           <Image
-            source={{ uri: "https://via.placeholder.com/150" }}
-            className="w-full h-40 rounded-lg mb-3"
+            source={require("@/assets/images/valorant_promo.png")}
+            className="w-full h-fill rounded-lg mb-3"
           />
           <Text className="text-lg font-bold mb-2">
             Smart Air Purification System

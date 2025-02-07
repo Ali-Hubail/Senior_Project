@@ -54,4 +54,26 @@ export const capstoneRouter = {
         return idea;
     }),
 
+    // search idea by its title
+    searchIdeas: protectedProcedure
+    // receiving and object -z.object- , incase more fields are added in future
+    .input(z.object({ title: z.string().min(2).max(255) })) 
+    .query(async ({ ctx, input }) => {
+    // Query to search for ideas by title
+    const ideasArray = await ctx.db
+        .select({
+            id: ideas.id,
+            title: ideas.title,
+            description: ideas.description,
+        })
+        .from(ideas)
+        .where(sql`${ideas.title} ILIKE ${`%${input.title}%`}`);
+
+        if(ideasArray.length === 0){
+            throw new Error('No ideas found');
+        }
+        return ideasArray;
+
+    }),
+
 } satisfies TRPCRouterRecord;

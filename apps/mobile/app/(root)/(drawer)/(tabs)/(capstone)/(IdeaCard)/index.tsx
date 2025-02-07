@@ -21,25 +21,25 @@ const IdeaCard: React.FC<IdeaCardProps> = ({ index, card, onPressSeeMore }) => {
       {/* Image */}
       <Image
         source={{ uri: card.image }}
-        className="w-20 h-20 rounded-lg mr-4"
+        className="w-32 h-32 rounded-lg mr-4 mt-5 bg-black"
       />
 
       {/* Text Content */}
-      <View className="flex-1">
+      <View className="flex-1 pt-5 pl-5">
         {/* Title */}
         <Text className="text-base font-bold mb-1">{card.title}</Text>
 
         {/* Description and Seats */}
         <View className="flex-row justify-between items-start">
           <Text className="text-sm text-gray-600 flex-1 mr-2">
-            {card.description.split(" ").slice(0, 15).join(" ")}
-            {card.description.split(" ").length > 15 ? "..." : ""}
+            {card.description.split(" ").slice(0, 10).join(" ")}
+            {card.description.split(" ").length > 10 ? "..." : ""}
           </Text>
           <View
-            className="py-1 px-2 rounded"
+            className="py-3 px-4 rounded"
             style={{ backgroundColor: card.seatsColor }}
           >
-            <Text className="text-red-800 text-xs">{card.seats}</Text>
+            <Text className="text-black text-s">{card.seats}</Text>
           </View>
         </View>
 

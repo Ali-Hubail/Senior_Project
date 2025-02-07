@@ -9,7 +9,6 @@ import {
 } from "react-native";
 import { api } from "../../../../../lib/trpc-client"; // Adjust the path as needed
 import IdeaCard from "./(IdeaCard)";
-import cardButtonColor from "../../../../../constants/Colors"; // Adjust the path as needed
 
 interface Project {
   id: string;

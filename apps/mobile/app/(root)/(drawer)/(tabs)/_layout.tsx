@@ -1,6 +1,7 @@
 import { router, Tabs } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { TouchableOpacity, View, Text } from "react-native";
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const RootLayout = () => {
@@ -27,6 +28,16 @@ const RootLayout = () => {
         name="(profile)"
         options={{
           title: "Profile",
+          headerShown: true,
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="person" size={24} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="(capstone)"
+        options={{
+          title: "capstone",
           headerShown: true,
           tabBarIcon: ({ color }) => (
             <Ionicons name="person" size={24} color={color} />

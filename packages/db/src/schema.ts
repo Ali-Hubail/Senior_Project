@@ -4,7 +4,16 @@ import {
   relations,
   sql,
 } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, integer } from "drizzle-orm/pg-core";
+import { varchar } from "drizzle-orm/mysql-core";
+import {
+  pgTable,
+  text,
+  timestamp,
+  boolean,
+  uuid,
+  integer,
+} from "drizzle-orm/pg-core";
+
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
@@ -84,6 +93,26 @@ export const chirpUserRelation = relations(chirps, ({ one }) => ({
     references: [users.id],
   }),
 }));
+// export const events = pgTable("events", {
+//   // Primary Key
+//   title: varchar("title", { length: 255 }), // Title of the event
+//   description: varchar("description", { length: 1024 }), // Description of the event
+//   eventDate: timestamp("event_date"), // Date and time of the event
+//   location: varchar("location", { length: 255 }), // Location of the event
+//   capacity: integer("capacity"), // Capacity of the event
+//   cancellationDeadline: timestamp("cancellation_deadline", {}), // Cancellation deadline
+// });
+export const events = pgTable("events", {
+  id: text("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  title: text("title", {}), // Title of the event
+  description: text("description", {}), // Description of the event
+  eventDate: timestamp("event_date"), // Date and time of the event
+  location: text("location", {}), // Location of the event
+  capacity: integer("capacity"), // Capacity of the event
+  cancellationDeadline: timestamp("cancellation_deadline", {}),
+});
 
 // Capstone related schemas
 

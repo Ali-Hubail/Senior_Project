@@ -2,7 +2,7 @@ import { TRPCRouterRecord } from '@trpc/server';
 import { protectedProcedure } from '../trpc';
 import { z } from 'zod';
 import { sql, asc, eq } from 'drizzle-orm';
-import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest } from '../../../db/src/schema'; // Import the ideas schema
+import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest, users } from '../../../db/src/schema'; // Import the ideas schema
 
 
 // Zod schema for request validation
@@ -59,6 +59,7 @@ export const capstoneRouter = {
     // receiving and object -z.object- , incase more fields are added in future
     .input(z.object({ title: z.string().min(2).max(255) })) 
     .query(async ({ ctx, input }) => {
+
     // Query to search for ideas by title
     const ideasArray = await ctx.db
         .select({
@@ -73,7 +74,29 @@ export const capstoneRouter = {
             throw new Error('No ideas found');
         }
         return ideasArray;
+    }),
 
+    // get the members of an idea
+    getIdeaMembers: protectedProcedure
+    .input(z.string().uuid())
+    .query(async ({ ctx, input }) => {
+
+        // TODO: this api should return the Name, Major, Profile image, Role of each member
+        // we will return the student id to access the profile as well
+    
+        const members = await ctx.db
+        .select({
+            id: users.id,
+            name: users.name,
+            role: ideaMembers.role,
+    })
+    
+    .from(ideaMembers)
+    .where(eq(ideaMembers.idea_id, input))
+    .leftJoin(users, sql`${users.id} = ${ideaMembers.user_id}`)
+    .orderBy(asc(ideaMembers.role));
+
+    return members;
     }),
 
 } satisfies TRPCRouterRecord;

@@ -15,15 +15,16 @@ interface Project {
   id: string;
   title: string;
   description: string;
-  number_of_students: number;
+  number_of_students: number | unknown;
 }
 
 // Define the type for the mapped project to be passed to IdeaCard
 interface IdeaCardProps {
+  id: string;
   title: string;
   description: string;
   image: string;
-  major: string[];
+  majors: string[];
   majorColor: string;
   seats: string;
   seatsColor: string;
@@ -59,13 +60,14 @@ const CapstoneScreen: React.FC = () => {
 
   const projects: IdeaCardProps[] =
     apiData?.map((project: Project) => ({
+      id: project.id,
       title: project.title,
       description: project.description,
       image: "https://via.placeholder.com/100", // Static placeholder for the image
-      major: ["ME", "COE"], // Static placeholder for the major
+      majors: ["ME", "COE"], // Static placeholder for the major
       majorColor: "#FEA400", // Static placeholder for the major color
       seats: `${project.number_of_students ?? 0}/6`, // Map `number_of_students`
-      seatsColor: getStudentColor(project.number_of_students), // Conditional color
+      seatsColor: getStudentColor(`${project.number_of_students ?? 0}`), // Conditional color
     })) || [];
 
   if (isLoading) {
@@ -86,6 +88,7 @@ const CapstoneScreen: React.FC = () => {
       </View>
     );
   }
+
   return (
     <View className="flex-1 bg-gray-100">
       {/* Header */}
@@ -145,7 +148,7 @@ const CapstoneScreen: React.FC = () => {
             like PM2.5 and CO2, activating HEPA filters for cleaner air.
           </Text>
           <TouchableOpacity
-            onPress={() => console.log(projects)}
+            onPress={() => console.log(apiData)}
             className={`bg-[#34A853] py-2 px-4 rounded-lg`}
           >
             <Text className="text-white text-center">See the details</Text>
@@ -161,14 +164,21 @@ const CapstoneScreen: React.FC = () => {
         </View>
 
         {/* Remaining Project Cards */}
-        {projects?.map((project, index) => (
-          <IdeaCard
-            key={index}
-            index={index}
-            card={project}
-            onPressSeeMore={(index) => console.log(`Project ${index} clicked`)}
-          />
-        ))}
+        {projects?.map((project, index) => {
+          if (project.seats !== "6/6") {
+            return (
+              <IdeaCard
+                key={index}
+                index={index}
+                card={project}
+                onPressSeeMore={(index) =>
+                  console.log(`Project ${index} clicked`)
+                }
+              />
+            );
+          }
+          return null;
+        })}
       </ScrollView>
     </View>
   );

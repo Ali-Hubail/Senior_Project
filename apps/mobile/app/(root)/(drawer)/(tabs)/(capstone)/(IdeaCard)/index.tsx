@@ -1,4 +1,3 @@
-import React from "react";
 import { View, Text, Image, TouchableOpacity } from "react-native";
 
 interface IdeaCardProps {
@@ -16,7 +15,11 @@ interface IdeaCardProps {
   onPressSeeMore: (index: number) => void;
 }
 
-const IdeaCard: React.FC<IdeaCardProps> = ({ index, card, onPressSeeMore }) => {
+export default function IdeaCard({
+  index,
+  card,
+  onPressSeeMore,
+}: IdeaCardProps) {
   const majors = card.majors;
   return (
     <View className="flex-row bg-white p-4 rounded-lg mb-6 shadow-md relative ml-2 mr-2">
@@ -69,6 +72,4 @@ const IdeaCard: React.FC<IdeaCardProps> = ({ index, card, onPressSeeMore }) => {
       </View>
     </View>
   );
-};
-
-export default IdeaCard;
+}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
@@ -158,7 +158,9 @@ const CapstoneScreen: React.FC = () => {
         {/* Remaining Members Section */}
         <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">
           <Text className="text-lg font-bold">Remain members</Text>
-          <TouchableOpacity onPress={() => router.push("/(seeAllIdeas)")}>
+          <TouchableOpacity
+            onPress={() => router.push("./(capstone)/(seeAllIdeas)")}
+          >
             <Text className="text-green-600 text-sm">See All</Text>
           </TouchableOpacity>
         </View>

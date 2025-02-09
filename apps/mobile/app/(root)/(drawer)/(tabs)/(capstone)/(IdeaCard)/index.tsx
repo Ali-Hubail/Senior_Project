@@ -1,6 +1,5 @@
 import React from "react";
 import { View, Text, Image, TouchableOpacity } from "react-native";
-import { blue } from "react-native-reanimated/lib/typescript/Colors";
 
 interface IdeaCardProps {
   index: number;

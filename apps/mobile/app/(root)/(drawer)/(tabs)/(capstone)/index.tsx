@@ -7,6 +7,7 @@ import {
   Image,
   TouchableOpacity,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { api } from "../../../../../lib/trpc-client"; // Adjust the path as needed
 import IdeaCard from "./(IdeaCard)";
 
@@ -29,6 +30,7 @@ interface IdeaCardProps {
 }
 
 const CapstoneScreen: React.FC = () => {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState("Projects");
   const {
     data: apiData,
@@ -153,7 +155,7 @@ const CapstoneScreen: React.FC = () => {
         {/* Remaining Members Section */}
         <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">
           <Text className="text-lg font-bold">Remain members</Text>
-          <TouchableOpacity onPress={() => console.log("See All clicked")}>
+          <TouchableOpacity onPress={() => router.push("/(seeAllIdeas)")}>
             <Text className="text-green-600 text-sm">See All</Text>
           </TouchableOpacity>
         </View>

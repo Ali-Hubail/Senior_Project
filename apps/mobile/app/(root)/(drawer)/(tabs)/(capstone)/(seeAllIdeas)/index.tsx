@@ -24,14 +24,13 @@ interface IdeaCardProps {
   title: string;
   description: string;
   image: string;
-  major: string[];
+  majors: string[];
   majorColor: string;
   seats: string;
   seatsColor: string;
 }
 
 const SeeAllIdeas: React.FC = () => {
-  const [activeTab, setActiveTab] = useState("Projects");
   const {
     data: apiData,
     isPending: isLoading,
@@ -62,7 +61,7 @@ const SeeAllIdeas: React.FC = () => {
       title: project.title,
       description: project.description,
       image: "https://via.placeholder.com/100", // Static placeholder for the image
-      major: ["ME", "COE"], // Static placeholder for the major
+      majors: ["ME", "COE"], // Static placeholder for the major
       majorColor: "#FEA400", // Static placeholder for the major color
       seats: `${project.number_of_students ?? 0}/6`, // Map `number_of_students`
       seatsColor: getStudentColor(project.number_of_students), // Conditional color
@@ -86,6 +85,7 @@ const SeeAllIdeas: React.FC = () => {
       </View>
     );
   }
+
   return (
     <View className="flex-1 bg-gray-100">
       {/* Header */}

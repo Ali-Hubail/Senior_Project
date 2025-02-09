@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
@@ -16,11 +16,12 @@ interface Project {
   id: string;
   title: string;
   description: string;
-  number_of_students: number;
+  number_of_students: number | unknown;
 }
 
 // Define the type for the mapped project to be passed to IdeaCard
 interface IdeaCardProps {
+  id: string;
   title: string;
   description: string;
   image: string;
@@ -58,13 +59,14 @@ const SeeAllIdeas: React.FC = () => {
 
   const projects: IdeaCardProps[] =
     apiData?.map((project: Project) => ({
+      id: project.id,
       title: project.title,
       description: project.description,
       image: "https://via.placeholder.com/100", // Static placeholder for the image
       majors: ["ME", "COE"], // Static placeholder for the major
       majorColor: "#FEA400", // Static placeholder for the major color
       seats: `${project.number_of_students ?? 0}/6`, // Map `number_of_students`
-      seatsColor: getStudentColor(project.number_of_students), // Conditional color
+      seatsColor: getStudentColor(`${project.number_of_students ?? 0}`), // Conditional color
     })) || [];
 
   if (isLoading) {

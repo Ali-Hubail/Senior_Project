@@ -173,8 +173,8 @@ const CapstoneScreen: React.FC = () => {
                 key={index}
                 index={index}
                 card={project}
-                onPressSeeMore={(index) =>
-                  console.log(`Project ${index} clicked`)
+                onPressSeeMore={() =>
+                  router.push(`/projectPage/${project.id}`)
                 }
               />
             );

@@ -1,3 +1,4 @@
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -5,21 +6,52 @@ import {
   Pressable,
   ScrollView,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { api } from "@/lib/trpc-client";
 
 export default function ClubsScreen() {
   const router = useRouter();
+  const [selectedClub, setSelectedClub] = useState(null);
+  const [requestSent, setRequestSent] = useState(false);
 
   const clubs = [
-    { label: "Game Clubs", icon: require("@/assets/images/Game_clubs_2.png") },
-    { label: "VC Clubs", icon: require("@/assets/images/VC_clubs_2.png") },
-    { label: "ME Clubs", icon: require("@/assets/images/ME_2.png") },
-    { label: "ISE Clubs", icon: require("@/assets/images/ISE_2.png") },
+    { 
+      label: "Game Clubs", 
+      icon: require("@/assets/images/Game_clubs_2.png"), 
+      iconSelected: require("@/assets/images/Game_clubs_white.png"),
+      background: require("@/assets/images/the_commen_image.png"), 
+      accountImage: require("@/assets/images/the_icon_of_the_club.png"),
+      description: "The mental and e-sports club at KFUPM, fostering gaming competitiveness and hosting events."
+    },
+    { 
+      label: "VC Clubs", 
+      icon: require("@/assets/images/VC_clubs_2.png"), 
+      iconSelected: require("@/assets/images/VC_clubs_2.png"),
+      background: require("@/assets/images/the_icon_of_the_club.png"), 
+      accountImage: require("@/assets/images/the_icon_of_the_club.png"),
+      description: "The VC clubs focus on venture capital and entrepreneurship."
+    },
+    { 
+      label: "ME Clubs", 
+      icon: require("@/assets/images/ME_2.png"), 
+      iconSelected: require("@/assets/images/ME_2.png"),
+      background: require("@/assets/images/the_icon_of_the_club.png"), 
+      accountImage: require("@/assets/images/the_icon_of_the_club.png"),
+      description: "The ME clubs focus on mechanical engineering and innovation."
+    },
+    { 
+      label: "ISE Clubs", 
+      icon: require("@/assets/images/ISE_2.png"), 
+      iconSelected: require("@/assets/images/ISE_2.png"),
+      background: require("@/assets/images/the_icon_of_the_club.png"), 
+      accountImage: require("@/assets/images/the_icon_of_the_club.png"),
+      description: "The ISE clubs focus on industrial and systems engineering."
+    },
   ];
 
-  // const upcomingEvents = [
+    // const upcomingEvents = [
   //   {
   //     title: "Competitive Programming",
   //     club: "CS Club",
@@ -44,13 +76,16 @@ export default function ClubsScreen() {
     isError: eventsError,
   } = api.events.getAllEvents.useQuery();
 
-  // if (!session) return <Redirect href="/(auth)/sign-in" />;
   if (eventsPending) return <ActivityIndicator size="large" color="blue" />;
   if (eventsError) return <Text>Error</Text>;
 
+  const handleRequestToJoin = () => {
+    setRequestSent(true);
+    setTimeout(() => setRequestSent(false), 3000); // Hide the message after 3 seconds
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: "white" }}>
-      {/* Scrollable Content */}
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 80 }}
       >
@@ -61,12 +96,13 @@ export default function ClubsScreen() {
           style={{ marginVertical: 16 }}
         >
           {clubs.map((club, index) => (
-            <View
+            <Pressable
               key={index}
+              onPress={() => setSelectedClub(club)}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                backgroundColor: "#FFFFFF",
+                backgroundColor: selectedClub?.label === club.label ? "#34A85D" : "#FFFFFF",
                 paddingVertical: 12,
                 paddingHorizontal: 16,
                 borderRadius: 20,
@@ -80,15 +116,54 @@ export default function ClubsScreen() {
               }}
             >
               <Image
-                source={club.icon}
+                source={selectedClub?.label === club.label ? club.iconSelected : club.icon}
                 style={{ width: 20, height: 20, marginRight: 8 }}
               />
-              <Text style={{ fontSize: 14, fontWeight: "500", color: "#000" }}>
+              <Text style={{ fontSize: 14, fontWeight: "500", color: selectedClub?.label === club.label ? "#FFFFFF" : "#000" }}>
                 {club.label}
               </Text>
-            </View>
+            </Pressable>
           ))}
         </ScrollView>
+
+        {/* Club Profile Section */}
+        {selectedClub && (
+          <Pressable onPress={() => router.push("/(root)/(drawer)/(tabs)/(clubs)/page")}>
+            <View style={{ marginBottom: 20, backgroundColor: "#E8F5E9", borderRadius: 10, padding: 16 }}>
+              <Image
+                source={selectedClub.background}
+                style={{ width: "100%", height: 150, borderRadius: 10 }}
+              />
+              <View style={{ position: "absolute", top: 114, left: 20 }}>
+                <Image
+                  source={selectedClub.accountImage}
+                  style={{ width: 75, height: 75, borderRadius: 25 }}
+                />
+              </View>
+              <Pressable
+                onPress={handleRequestToJoin}
+                style={{
+                  backgroundColor: "#34A85D",
+                  paddingHorizontal: 20,
+                  paddingVertical: 8,
+                  borderRadius: 8,
+                  marginTop: 10,
+                  alignSelf: "flex-start",
+                  left:200,
+                  top:0
+                }}
+              >
+                <Text style={{ color: "white" }}>Request to join</Text>
+              </Pressable>
+              <Text style={{ fontSize: 18, fontWeight: "bold", marginTop: -22 }}>
+                {selectedClub.label}
+              </Text>
+              <Text style={{ fontSize: 14, color: "gray", marginTop: 3 }}>
+                {selectedClub.description}
+              </Text>
+            </View>
+          </Pressable>
+        )}
 
         {/* Section: Upcoming Events */}
         <View

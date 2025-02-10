@@ -16,22 +16,31 @@ type idea = z.infer<typeof ideaSchema>;
 
 
 export const capstoneRouter = {
-    // get all ideas for the landing page cards
-    getAllIdeas: protectedProcedure.query(async ({ ctx }) => {
-        // Query to fetch ideas with member count
-        const allIdeas = await ctx.db
-            .select({
-                id: ideas.id,
-                title: ideas.title,
-                description: ideas.description,
-                number_of_students: sql`COUNT(${ideaMembers.user_id})`.as("number_of_students"),
-            })
-            .from(ideas)
-            .leftJoin(ideaMembers, sql`${ideas.id} = ${ideaMembers.idea_id}`)
-            .groupBy(ideas.id)
-            .orderBy(asc(ideas.id));
 
-        return allIdeas;
+
+    // get all ideas for the landing page cards
+    getAllIdeas: protectedProcedure
+    .input(z.boolean().optional()) // Accepts a boolean input, defaults to optional
+    .query(async ({ ctx, input }) => {
+      // Base query to fetch ideas with member count
+        const query = ctx.db
+        .select({
+            id: ideas.id,
+            title: ideas.title,
+            description: ideas.description,
+            number_of_students: sql`COUNT(${ideaMembers.user_id})`.as("number_of_students"),
+        })
+        .from(ideas)
+        .leftJoin(ideaMembers, sql`${ideas.id} = ${ideaMembers.idea_id}`)
+        .groupBy(ideas.id)
+        .orderBy(asc(ideas.id));
+
+      // Apply filter if the input is true
+        const allIdeas = input === true 
+        ? await query.having(sql`COUNT(${ideaMembers.user_id}) < 6`).execute() // Ensure valid SQL expression is passed
+        : await query.execute(); // Execute without filter if input is false or undefined
+
+    return allIdeas;
     }),
 
     // get specific detail of idea by its id

@@ -1,4 +1,3 @@
-import React, { useState } from "react";
 import {
   View,
   Text,
@@ -10,71 +9,53 @@ import {
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { api } from "@/lib/trpc-client";
+import { useState } from "react";
 
+const clubs = [
+  {
+    label: "Game Clubs",
+    icon: require("@/assets/images/Game_clubs_2.png"),
+    iconSelected: require("@/assets/images/Game_clubs_white.png"),
+    background: require("@/assets/images/the_commen_image.png"),
+    accountImage: require("@/assets/images/the_icon_of_the_club.png"),
+    description:
+      "The mental and e-sports club at KFUPM, fostering gaming competitiveness and hosting events.",
+  },
+  {
+    label: "VC Clubs",
+    icon: require("@/assets/images/VC_clubs_2.png"),
+    iconSelected: require("@/assets/images/VC_clubs_2.png"),
+    background: require("@/assets/images/the_icon_of_the_club.png"),
+    accountImage: require("@/assets/images/the_icon_of_the_club.png"),
+    description: "The VC clubs focus on venture capital and entrepreneurship.",
+  },
+  {
+    label: "ME Clubs",
+    icon: require("@/assets/images/ME_2.png"),
+    iconSelected: require("@/assets/images/ME_2.png"),
+    background: require("@/assets/images/the_icon_of_the_club.png"),
+    accountImage: require("@/assets/images/the_icon_of_the_club.png"),
+    description: "The ME clubs focus on mechanical engineering and innovation.",
+  },
+  {
+    label: "ISE Clubs",
+    icon: require("@/assets/images/ISE_2.png"),
+    iconSelected: require("@/assets/images/ISE_2.png"),
+    background: require("@/assets/images/the_icon_of_the_club.png"),
+    accountImage: require("@/assets/images/the_icon_of_the_club.png"),
+    description: "The ISE clubs focus on industrial and systems engineering.",
+  },
+];
 export default function ClubsScreen() {
+  const [selectedClub, setSelectedClub] = useState<(typeof clubs)[0]>(clubs[0]);
   const router = useRouter();
-  const [selectedClub, setSelectedClub] = useState(null);
   const [requestSent, setRequestSent] = useState(false);
-
-  const clubs = [
-    { 
-      label: "Game Clubs", 
-      icon: require("@/assets/images/Game_clubs_2.png"), 
-      iconSelected: require("@/assets/images/Game_clubs_white.png"),
-      background: require("@/assets/images/the_commen_image.png"), 
-      accountImage: require("@/assets/images/the_icon_of_the_club.png"),
-      description: "The mental and e-sports club at KFUPM, fostering gaming competitiveness and hosting events."
-    },
-    { 
-      label: "VC Clubs", 
-      icon: require("@/assets/images/VC_clubs_2.png"), 
-      iconSelected: require("@/assets/images/VC_clubs_2.png"),
-      background: require("@/assets/images/the_icon_of_the_club.png"), 
-      accountImage: require("@/assets/images/the_icon_of_the_club.png"),
-      description: "The VC clubs focus on venture capital and entrepreneurship."
-    },
-    { 
-      label: "ME Clubs", 
-      icon: require("@/assets/images/ME_2.png"), 
-      iconSelected: require("@/assets/images/ME_2.png"),
-      background: require("@/assets/images/the_icon_of_the_club.png"), 
-      accountImage: require("@/assets/images/the_icon_of_the_club.png"),
-      description: "The ME clubs focus on mechanical engineering and innovation."
-    },
-    { 
-      label: "ISE Clubs", 
-      icon: require("@/assets/images/ISE_2.png"), 
-      iconSelected: require("@/assets/images/ISE_2.png"),
-      background: require("@/assets/images/the_icon_of_the_club.png"), 
-      accountImage: require("@/assets/images/the_icon_of_the_club.png"),
-      description: "The ISE clubs focus on industrial and systems engineering."
-    },
-  ];
-
-    // const upcomingEvents = [
-  //   {
-  //     title: "Competitive Programming",
-  //     club: "CS Club",
-  //     clubIcon: "💻",
-  //     location: "B22-236",
-  //     date: "25/09/2024",
-  //     image: require("@/assets/images/Competitive_programming.png"),
-  //   },
-  //   {
-  //     title: "Regenerative Engineering",
-  //     club: "ME Club",
-  //     clubIcon: "⚙️",
-  //     location: "B6-125",
-  //     date: "25/09/2024",
-  //     image: require("@/assets/images/Regenerative_Engineering.png"),
-  //   },
-  // ];
 
   const {
     data: upcomingEvents,
     isPending: eventsPending,
     isError: eventsError,
-  } = api.events.getAllEvents.useQuery();
+  } = api.clubs.getAllEvents.useQuery();
 
   if (eventsPending) return <ActivityIndicator size="large" color="blue" />;
   if (eventsError) return <Text>Error</Text>;
@@ -102,24 +83,29 @@ export default function ClubsScreen() {
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                backgroundColor: selectedClub?.label === club.label ? "#34A85D" : "#FFFFFF",
+                backgroundColor:
+                  selectedClub?.label === club.label ? "#34A85D" : "#FFFFFF",
                 paddingVertical: 12,
                 paddingHorizontal: 16,
                 borderRadius: 20,
-                marginRight: 10,
-                borderWidth: 1,
-                borderColor: "#E0E0E0",
-                shadowColor: "#000",
-                shadowOpacity: 0.1,
-                shadowRadius: 5,
-                elevation: 2,
               }}
             >
               <Image
-                source={selectedClub?.label === club.label ? club.iconSelected : club.icon}
+                source={
+                  selectedClub?.label === club.label
+                    ? club.iconSelected
+                    : club.icon
+                }
                 style={{ width: 20, height: 20, marginRight: 8 }}
               />
-              <Text style={{ fontSize: 14, fontWeight: "500", color: selectedClub?.label === club.label ? "#FFFFFF" : "#000" }}>
+              <Text
+                style={{
+                  fontSize: 14,
+                  fontWeight: "500",
+                  color:
+                    selectedClub?.label === club.label ? "#FFFFFF" : "#000",
+                }}
+              >
                 {club.label}
               </Text>
             </Pressable>
@@ -128,8 +114,17 @@ export default function ClubsScreen() {
 
         {/* Club Profile Section */}
         {selectedClub && (
-          <Pressable onPress={() => router.push("/(root)/(drawer)/(tabs)/(clubs)/page")}>
-            <View style={{ marginBottom: 20, backgroundColor: "#E8F5E9", borderRadius: 10, padding: 16 }}>
+          <Pressable
+            onPress={() => router.push("/(root)/(drawer)/(tabs)/(clubs)/page")}
+          >
+            <View
+              style={{
+                marginBottom: 20,
+                backgroundColor: "#E8F5E9",
+                borderRadius: 10,
+                padding: 16,
+              }}
+            >
               <Image
                 source={selectedClub.background}
                 style={{ width: "100%", height: 150, borderRadius: 10 }}
@@ -149,13 +144,15 @@ export default function ClubsScreen() {
                   borderRadius: 8,
                   marginTop: 10,
                   alignSelf: "flex-start",
-                  left:200,
-                  top:0
+                  left: 200,
+                  top: 0,
                 }}
               >
                 <Text style={{ color: "white" }}>Request to join</Text>
               </Pressable>
-              <Text style={{ fontSize: 18, fontWeight: "bold", marginTop: -22 }}>
+              <Text
+                style={{ fontSize: 18, fontWeight: "bold", marginTop: -22 }}
+              >
                 {selectedClub.label}
               </Text>
               <Text style={{ fontSize: 14, color: "gray", marginTop: 3 }}>
@@ -214,7 +211,7 @@ export default function ClubsScreen() {
               <Text style={{ color: "gray", marginVertical: 5 }}>
                 by{" "}
                 <Text style={{ color: "green", fontWeight: "bold" }}>
-                  {event.club} {event.clubIcon}
+                  {/* {event.club} {event.clubIcon} */}
                 </Text>
               </Text>
 

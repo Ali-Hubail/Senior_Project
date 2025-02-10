@@ -1,11 +1,10 @@
 import type { TRPCRouterRecord } from "@trpc/server";
-import { protectedProcedure } from "../trpc";
+import { protectedProcedure, publicProcedure } from "../trpc";
 import { asc } from "drizzle-orm";
-import { events } from "@repo/db/schema";
-
+import { clubs, events } from "@repo/db/schema";
 
 export const clubsRouter = {
-  getAllEvents: protectedProcedure.query(async ({ ctx }) => {
+  getAllEvents: publicProcedure.query(async ({ ctx }) => {
     const allEvents = await ctx.db
       .select()
       .from(events)
@@ -13,10 +12,14 @@ export const clubsRouter = {
     return allEvents;
   }),
 
-
   // add new endpoints for the clubs sub-system down here
-
-
+  getClubInfo: publicProcedure.query(async ({ ctx }) => {
+    const allEvents = await ctx.db
+      .select()
+      .from(clubs)
+      .orderBy(asc(clubs.createdAt));
+    return allEvents;
+  }),
 } satisfies TRPCRouterRecord;
 
 // const eventRoute = new Hono().get("/all",(c)=>{

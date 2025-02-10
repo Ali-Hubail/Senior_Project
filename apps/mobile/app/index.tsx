@@ -69,6 +69,22 @@ export default function Index() {
             style={{ width: 300, height: 300, resizeMode: "contain" }}
           />
 
+
+
+            <Pressable
+              onPress={() => router.push("/(root)/(drawer)/(tabs)/(clubs)")}
+              style={{ position: "absolute" }}
+            >
+              <Text
+                style={{ fontSize: 16, color: "#8B8688", fontWeight: "500" }}
+              >
+                Sign up
+              </Text>
+            </Pressable>
+
+
+
+
           {/* Log in Button */}
           <Pressable
             onPress={() => router.push("/(auth)/sign-in")}

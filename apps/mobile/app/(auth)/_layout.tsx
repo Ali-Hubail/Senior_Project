@@ -10,6 +10,11 @@ const Layout = () => {
         options={{
           headerShown: true,
           title: "Sign Up",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color="#000" />
+            </TouchableOpacity>
+          ),
         }}
       />
       <Stack.Screen
@@ -17,6 +22,11 @@ const Layout = () => {
         options={{
           headerShown: true,
           title: "Sign In",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color="#000" />
+            </TouchableOpacity>
+          ),
         }}
       />
       <Stack.Screen

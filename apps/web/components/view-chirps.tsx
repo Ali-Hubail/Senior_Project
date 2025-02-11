@@ -18,7 +18,8 @@ import { api } from "@/trpc/server";
 // client componnet
 const ViewChirps = async () => {
   const chirps = await api.chirp.getChirps();
-
+  const events = await api.events.getAllEvents();
+  console.log(events);
   if (!chirps) {
     return <div>No Chirps Yet. Start Chirping</div>;
   }

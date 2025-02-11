@@ -1,5 +1,11 @@
-import React from "react";
-import { View, Text, Image, ScrollView, Pressable, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  Image,
+  ScrollView,
+  Pressable,
+  StyleSheet,
+} from "react-native";
 
 const MentalEsportsClubPage = () => {
   const teamMembers = [
@@ -9,7 +15,6 @@ const MentalEsportsClubPage = () => {
     { name: "Haider", role: "Member" },
     { name: "Hassan", role: "Member" },
     { name: "Ibrahim", role: "Member" },
-  
   ];
 
   return (
@@ -26,7 +31,10 @@ const MentalEsportsClubPage = () => {
         />
         <Text style={styles.clubName}>Mental and E-Sports Club 🎮</Text>
         <Text style={styles.clubDescription}>
-          The official account of the Mental and Electronic Sports Club at King Fahd University of Petroleum and Minerals. We aim to create a competitive environment for the gaming community and prepare various events and competitions ✨
+          The official account of the Mental and Electronic Sports Club at King
+          Fahd University of Petroleum and Minerals. We aim to create a
+          competitive environment for the gaming community and prepare various
+          events and competitions ✨
         </Text>
         <Pressable style={styles.followButton}>
           <Text style={styles.followButtonText}>Request to join</Text>

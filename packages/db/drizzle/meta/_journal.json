@@ -5,36 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1737834543583,
-      "tag": "0000_acoustic_riptide",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1737836095442,
-      "tag": "0001_colossal_screwball",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1738684337162,
-      "tag": "0002_tough_jetstream",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1738684632521,
-      "tag": "0003_organic_ronan",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1738711035629,
-      "tag": "0004_spotty_blue_shield",
+      "when": 1739278237169,
+      "tag": "0000_dry_blue_shield",
       "breakpoints": true
     }
   ]

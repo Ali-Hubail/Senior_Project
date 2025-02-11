@@ -1,8 +1,8 @@
 CREATE TABLE "accounts" (
-	"id" uuid PRIMARY KEY NOT NULL,
+	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
 	"provider_id" text NOT NULL,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"access_token" text,
 	"refresh_token" text,
 	"id_token" text,
@@ -16,7 +16,7 @@ CREATE TABLE "accounts" (
 --> statement-breakpoint
 CREATE TABLE "capstone_membership_requests" (
 	"id" uuid PRIMARY KEY DEFAULT uuid_generate_v4() NOT NULL,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"capstone_id" uuid NOT NULL,
 	"status" text NOT NULL,
 	"requested_at" timestamp DEFAULT now() NOT NULL
@@ -25,20 +25,20 @@ CREATE TABLE "capstone_membership_requests" (
 CREATE TABLE "chirps" (
 	"id" uuid PRIMARY KEY DEFAULT uuid_generate_v4() NOT NULL,
 	"chirp" text,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "club_admins" (
 	"club_id" uuid NOT NULL,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"role" text NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "club_members" (
 	"club_id" uuid NOT NULL,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"role" text NOT NULL,
 	"joined_at" timestamp DEFAULT now() NOT NULL
 );
@@ -47,7 +47,7 @@ CREATE TABLE "club_posts" (
 	"id" uuid PRIMARY KEY DEFAULT uuid_generate_v4() NOT NULL,
 	"title" text NOT NULL,
 	"club_id" uuid NOT NULL,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"content" text NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL,
@@ -61,7 +61,7 @@ CREATE TABLE "clubs" (
 	"image" text,
 	"created_at" timestamp NOT NULL,
 	"updated_at" timestamp NOT NULL,
-	"president_id" uuid NOT NULL
+	"president_id" text NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "departments" (
@@ -83,13 +83,13 @@ CREATE TABLE "events" (
 --> statement-breakpoint
 CREATE TABLE "idea_members" (
 	"idea_id" uuid NOT NULL,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"role" text NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "idea_requests" (
 	"id" uuid PRIMARY KEY DEFAULT uuid_generate_v4() NOT NULL,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"idea_id" uuid NOT NULL,
 	"status" text NOT NULL,
 	"requested_at" timestamp DEFAULT now() NOT NULL
@@ -99,7 +99,7 @@ CREATE TABLE "ideas" (
 	"id" uuid PRIMARY KEY DEFAULT uuid_generate_v4() NOT NULL,
 	"title" text NOT NULL,
 	"description" text NOT NULL,
-	"creator_id" uuid NOT NULL
+	"creator_id" text NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "majors" (
@@ -113,27 +113,27 @@ CREATE TABLE "majors" (
 CREATE TABLE "membership_requests" (
 	"id" uuid PRIMARY KEY DEFAULT uuid_generate_v4() NOT NULL,
 	"club_id" uuid NOT NULL,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"status" text NOT NULL,
 	"requested_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "sessions" (
-	"id" uuid PRIMARY KEY NOT NULL,
+	"id" text PRIMARY KEY NOT NULL,
 	"expires_at" timestamp NOT NULL,
 	"token" text NOT NULL,
 	"created_at" timestamp NOT NULL,
 	"updated_at" timestamp NOT NULL,
 	"ip_address" text,
 	"user_agent" text,
-	"user_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
 	"impersonated_by" text,
 	CONSTRAINT "sessions_token_unique" UNIQUE("token")
 );
 --> statement-breakpoint
 CREATE TABLE "users" (
-	"id" uuid PRIMARY KEY NOT NULL,
+	"id" text PRIMARY KEY NOT NULL,
 	"name" text NOT NULL,
 	"email" text NOT NULL,
 	"email_verified" boolean NOT NULL,
@@ -149,7 +149,7 @@ CREATE TABLE "users" (
 );
 --> statement-breakpoint
 CREATE TABLE "verifications" (
-	"id" uuid PRIMARY KEY NOT NULL,
+	"id" text PRIMARY KEY NOT NULL,
 	"identifier" text NOT NULL,
 	"value" text NOT NULL,
 	"expires_at" timestamp NOT NULL,

@@ -17,7 +17,7 @@ import { join } from "path";
 import { permission, title } from "process";
 
 export const users = pgTable("users", {
-  id: uuid("id").primaryKey(),
+  id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull(),
@@ -32,24 +32,24 @@ export const users = pgTable("users", {
 });
 
 export const sessions = pgTable("sessions", {
-  id: uuid("id").primaryKey(),
+  id: text("id").primaryKey(),
   expiresAt: timestamp("expires_at").notNull(),
   token: text("token").notNull().unique(),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
-  userId: uuid("user_id")
+  userId: text("user_id")
     .notNull()
     .references(() => users.id),
   impersonatedBy: text("impersonated_by"),
 });
 
 export const accounts = pgTable("accounts", {
-  id: uuid("id").primaryKey(),
+  id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
-  userId: uuid("user_id")
+  userId: text("user_id")
     .notNull()
     .references(() => users.id),
   accessToken: text("access_token"),
@@ -64,7 +64,7 @@ export const accounts = pgTable("accounts", {
 });
 
 export const verifications = pgTable("verifications", {
-  id: uuid("id").primaryKey(),
+  id: text("id").primaryKey(),
   identifier: text("identifier").notNull(),
   value: text("value").notNull(),
   expiresAt: timestamp("expires_at").notNull(),
@@ -77,7 +77,7 @@ export const chirps = pgTable("chirps", {
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
   chirp: text("chirp"),
-  userId: uuid("user_id")
+  userId: text("user_id")
     .notNull()
     .references(() => users.id),
   created_at: timestamp("created_at").notNull().defaultNow(),
@@ -123,7 +123,7 @@ export const ideas = pgTable("ideas", {
     .default(sql`uuid_generate_v4()`),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  creatorId: uuid("creator_id")
+  creatorId: text("creator_id")
     .notNull()
     .references(() => users.id), // Adjusted to `text`
 });
@@ -132,7 +132,7 @@ export const ideaMembers = pgTable("idea_members", {
   idea_id: uuid("idea_id")
     .notNull()
     .references(() => ideas.id),
-  user_id: uuid("user_id")
+  user_id: text("user_id")
     .notNull()
     .references(() => users.id),
   role: text("role").notNull(),
@@ -142,7 +142,7 @@ export const ideaRequests = pgTable("idea_requests", {
   id: uuid("id")
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
-  user_id: uuid("user_id")
+  user_id: text("user_id")
     .notNull()
     .references(() => users.id),
   idea_id: uuid("idea_id")
@@ -158,7 +158,7 @@ export const capstoneMembershipRequest = pgTable(
     id: uuid("id")
       .primaryKey()
       .default(sql`uuid_generate_v4()`),
-    user_id: uuid("user_id")
+    user_id: text("user_id")
       .notNull()
       .references(() => users.id),
     capstone_id: uuid("capstone_id")
@@ -179,7 +179,7 @@ export const clubs = pgTable("clubs", {
   image: text("image"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
-  presidentId: uuid("president_id")
+  presidentId: text("president_id")
     .notNull()
     .references(() => users.id),
 });
@@ -188,7 +188,7 @@ export const clubMembers = pgTable("club_members", {
   clubId: uuid("club_id")
     .notNull()
     .references(() => clubs.id),
-  userId: uuid("user_id")
+  userId: text("user_id")
     .notNull()
     .references(() => users.id),
   role: text("role").notNull(),
@@ -203,7 +203,7 @@ export const clubPosts = pgTable("club_posts", {
   clubId: uuid("club_id")
     .notNull()
     .references(() => clubs.id),
-  creatorId: uuid("user_id")
+  creatorId: text("user_id")
     .notNull()
     .references(() => users.id),
   content: text("content").notNull(),
@@ -219,7 +219,7 @@ export const membershipRequest = pgTable("membership_requests", {
   clubId: uuid("club_id")
     .notNull()
     .references(() => clubs.id),
-  userId: uuid("user_id")
+  userId: text("user_id")
     .notNull()
     .references(() => users.id),
   status: text("status").notNull(),
@@ -231,7 +231,7 @@ export const clubAdmins = pgTable("club_admins", {
   clubId: uuid("club_id")
     .notNull()
     .references(() => clubs.id),
-  userId: uuid("user_id")
+  userId: text("user_id")
     .notNull()
     .references(() => users.id),
   role: text("role").notNull(),

@@ -9,81 +9,87 @@ import {
   StyleSheet,
   FlatList,
   Pressable,
+  ActivityIndicator,
 } from "react-native";
 import { Picker } from "@react-native-picker/picker";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { api } from "@/lib/trpc-client";
 
 const ClubsPage = () => {
   const [selectedGender, setSelectedGender] = useState("All");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-
+  const {
+    data: clubs,
+    isPending: clubsPending,
+    isError: clubsError,
+    error,
+  } = api.clubs.getAllClubsInfo.useQuery();
   // Sample club data - in real app this would come from an API
-  const clubs = [
-    {
-      id: "1",
-      name: "Gaming Club",
-      category: "Game",
-      gender: "Male",
-      members: 156,
-      image:
-        "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
-    },
-    {
-      id: "2",
-      name: "Robotics Society",
-      category: "ME",
-      gender: "Mixed",
-      members: 89,
-      image: "https://via.placeholder.com/300x200",
-    },
-    {
-      id: "3",
-      name: "Programming Club",
-      category: "VC",
-      gender: "Female",
-      members: 120,
-      image: "https://via.placeholder.com/300x200",
-    },
-    {
-      id: "4",
-      name: "Chess Club",
-      category: "Game",
-      gender: "Male",
-      members: 45,
-      image: "https://via.placeholder.com/300x200",
-    },
-    {
-      id: "5",
-      name: "AI Research Group",
-      category: "VC",
-      gender: "Mixed",
-      members: 78,
-      image: "https://via.placeholder.com/300x200",
-    },
-  ];
+  // const clubs = [
+  //   {
+  //     id: "1",
+  //     name: "Gaming Club",
+  //     category: "Game",
+  //     gender: "Male",
+  //     members: 156,
+  //     image:
+  //       "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+  //   },
+  //   {
+  //     id: "2",
+  //     name: "Robotics Society",
+  //     category: "ME",
+  //     gender: "Mixed",
+  //     members: 89,
+  //     image: "https://via.placeholder.com/300x200",
+  //   },
+  //   {
+  //     id: "3",
+  //     name: "Programming Club",
+  //     category: "VC",
+  //     gender: "Female",
+  //     members: 120,
+  //     image: "https://via.placeholder.com/300x200",
+  //   },
+  //   {
+  //     id: "4",
+  //     name: "Chess Club",
+  //     category: "Game",
+  //     gender: "Male",
+  //     members: 45,
+  //     image: "https://via.placeholder.com/300x200",
+  //   },
+  //   {
+  //     id: "5",
+  //     name: "AI Research Group",
+  //     category: "VC",
+  //     gender: "Mixed",
+  //     members: 78,
+  //     image: "https://via.placeholder.com/300x200",
+  //   },
+  // ];
 
   const categories = ["All", "Game", "VC", "ME"];
   const genderOptions = ["All", "Male", "Female", "Mixed"];
 
-  const filteredClubs = clubs.filter((club) => {
-    const matchesGender =
-      selectedGender === "All" || club.gender === selectedGender;
-    const matchesCategory =
-      selectedCategory === "All" || club.category === selectedCategory;
-    const matchesSearch = club.name
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
-    return matchesGender && matchesCategory && matchesSearch;
-  });
+  // const filteredClubs = clubs?.filter((club) => {
+  //   const matchesGender =
+  //     selectedGender === "All" || club.gender === selectedGender;
+  //   // const matchesCategory =
+  //   // selectedCategory === "All" || club.category === selectedCategory;
+  //   const matchesSearch = club.name
+  //     .toLowerCase()
+  //     .includes(searchQuery.toLowerCase());
+  //   return matchesGender && matchesSearch;
+  // });
 
   type Club = {
     id: string;
     name: string;
-    category: string;
-    image: string;
+    image: string | null;
     members: number;
     gender: string;
   };
@@ -92,7 +98,14 @@ const ClubsPage = () => {
       style={styles.clubCard}
       onPress={() => router.push("/(root)/(drawer)/(tabs)/(clubs)/clubProfile")}
     >
-      <Image source={{ uri: club.image }} style={styles.clubImage} />
+      <Image
+        source={{
+          uri:
+            club.image ??
+            "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+        }}
+        style={styles.clubImage}
+      />
       <View style={styles.clubInfo}>
         <View style={styles.clubHeader}>
           <Text style={styles.clubName}>{club.name}</Text>
@@ -100,7 +113,7 @@ const ClubsPage = () => {
         </View>
         <View style={styles.clubDetails}>
           <Text style={styles.clubMembersCategory}>
-            {club.members} members • {club.category}
+            {club.members} members • {club.name}
           </Text>
         </View>
         <TouchableOpacity style={styles.joinButton}>
@@ -109,6 +122,13 @@ const ClubsPage = () => {
       </View>
     </Pressable>
   );
+  if (clubsPending) {
+    return <ActivityIndicator />;
+  }
+  if (clubsError) {
+    console.log(error);
+    return <Text> Error</Text>;
+  }
 
   return (
     <View style={styles.container}>
@@ -181,7 +201,7 @@ const ClubsPage = () => {
 
       {/* Main Content */}
       <FlatList
-        data={filteredClubs}
+        data={clubs}
         renderItem={({ item }) => <ClubCard club={item} />}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.clubList}

@@ -11,108 +11,171 @@ import {
   Dimensions,
   SafeAreaView,
   FlatList,
+  ActivityIndicator,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { api } from "@/lib/trpc-client";
 
 const { width } = Dimensions.get("window");
 
 const ClubProfile = () => {
   const [activeTab, setActiveTab] = useState("team");
 
-  const clubInfo = {
-    name: "Mental and E-Sports Club",
-    logo: "/placeholder.svg?height=100&width=100",
-    coverImage: "/placeholder.svg?height=300&width=600",
-    description:
-      "The official account of the Mental and Electronic Sports club at King Fahd University of Petroleum and Minerals. We aim to create a competitive environment for the gaming community and prepare various events and competitions.",
-    stats: {
-      members: 42,
-      events: 12,
-      tournaments: 8,
-    },
-    team: [
-      {
-        id: "1",
-        name: "Ahmed",
-        role: "Admin",
-        avatar: "/placeholder.svg?height=60&width=60",
-      },
-      {
-        id: "2",
-        name: "Youssef",
-        role: "Member",
-        avatar: "/placeholder.svg?height=60&width=60",
-      },
-      {
-        id: "3",
-        name: "Ali",
-        role: "Member",
-        avatar: "/placeholder.svg?height=60&width=60",
-      },
-      {
-        id: "4",
-        name: "Haider",
-        role: "Member",
-        avatar: "/placeholder.svg?height=60&width=60",
-      },
-      {
-        id: "5",
-        name: "Hassan",
-        role: "Member",
-        avatar: "/placeholder.svg?height=60&width=60",
-      },
-      {
-        id: "6",
-        name: "Ibrahim",
-        role: "Member",
-        avatar: "/placeholder.svg?height=60&width=60",
-      },
-      {
-        id: "7",
-        name: "Fahd",
-        role: "Member",
-        avatar: "/placeholder.svg?height=60&width=60",
-      },
-      {
-        id: "8",
-        name: "Samer",
-        role: "Member",
-        avatar: "/placeholder.svg?height=60&width=60",
-      },
-    ],
+  // const clubInfo = {
+  //   name: "Mental and E-Sports Club",
+  //   logo: "/placeholder.svg?height=100&width=100",
+  //   coverImage: "/placeholder.svg?height=300&width=600",
+  //   description:
+  //     "The official account of the Mental and Electronic Sports club at King Fahd University of Petroleum and Minerals. We aim to create a competitive environment for the gaming community and prepare various events and competitions.",
+  //   stats: {
+  //     members: 42,
+  //     events: 12,
+  //     tournaments: 8,
+  //   },
+  //   team: [
+  //     {
+  //       id: "1",
+  //       name: "Ahmed",
+  //       role: "A",
+  //       avatar: "/placeholder.svg?height=60&width=60",
+  //     },
+  //     {
+  //       id: "2",
+  //       name: "Youssef",
+  //       role: "Member",
+  //       avatar: "/placeholder.svg?height=60&width=60",
+  //     },
+  //     {
+  //       id: "3",
+  //       name: "Ali",
+  //       role: "Member",
+  //       avatar: "/placeholder.svg?height=60&width=60",
+  //     },
+  //     {
+  //       id: "4",
+  //       name: "Haider",
+  //       role: "Member",
+  //       avatar: "/placeholder.svg?height=60&width=60",
+  //     },
+  //     {
+  //       id: "5",
+  //       name: "Hassan",
+  //       role: "Member",
+  //       avatar: "/placeholder.svg?height=60&width=60",
+  //     },
+  //     {
+  //       id: "6",
+  //       name: "Ibrahim",
+  //       role: "Member",
+  //       avatar: "/placeholder.svg?height=60&width=60",
+  //     },
+  //     {
+  //       id: "7",
+  //       name: "Fahd",
+  //       role: "Member",
+  //       avatar: "/placeholder.svg?height=60&width=60",
+  //     },
+  //     {
+  //       id: "8",
+  //       name: "Samer",
+  //       role: "Member",
+  //       avatar: "/placeholder.svg?height=60&width=60",
+  //     },
+  //   ],
+  // };
+
+  const {
+    data: clubInfo,
+    isPending: clubsPending,
+    isError: clubsError,
+    error,
+  } = api.clubs.getClubDetails.useQuery({
+    clubID: "78171ea0-3300-435f-b5c5-f283e25a2d83",
+  });
+
+  type ClubInfo = {
+    id: string;
+    name: string;
+    image: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+    description: string | null;
+    presidentId: string;
+    gender: "Male" | "Female" | "Mixed";
+    events: {
+      id: string;
+      description: string | null;
+      title: string | null;
+      eventDate: Date | null;
+      location: string | null;
+      capacity: number | null;
+      cancellationDeadline: Date | null;
+    }[];
+    clubMembers: {
+      userId: string | null;
+      role: string | null;
+      joinedAt: Date | null;
+      users: {
+        // id: text("id").primaryKey(),
+        name: string | null;
+        email: string | null;
+        emailVerified: boolean | null;
+        image: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+        role: string | null;
+        banned: boolean | null;
+        banReason: string | null;
+        banExpires: Date | null;
+        isSubscribed: boolean | null;
+      };
+    }[];
   };
+
   type TeamMember = {
     id: string;
     name: string;
     role: string;
     avatar: string;
   };
-  const TeamMember = ({ member }: { member: TeamMember }) => (
+  const TeamMember = ({
+    member,
+  }: {
+    member: ClubInfo["clubMembers"][number];
+  }) => (
     <View style={styles.teamMember}>
       <View style={styles.avatarContainer}>
-        <Image source={{ uri: member.avatar }} style={styles.avatar} />
+        <Image
+          source={{ uri: member.users.image ?? "https://placehold/60x60" }}
+          style={styles.avatar}
+        />
         {member.role === "Admin" && (
           <View style={styles.adminBadge}>
             <Text style={styles.adminBadgeText}>Admin</Text>
           </View>
         )}
       </View>
-      <Text style={styles.memberName}>{member.name}</Text>
+      <Text style={styles.memberName}>{member.users.name}</Text>
       <Text style={styles.memberRole}>{member.role}</Text>
     </View>
   );
 
-  const renderTeamMember = ({ item }: { item: TeamMember }) => (
-    <TeamMember member={item} />
-  );
-
+  if (clubsPending) {
+    return <ActivityIndicator />;
+  }
+  if (clubsError || !!!clubInfo) {
+    console.log(error);
+    return <Text> Error</Text>;
+  }
   return (
     <SafeAreaView style={styles.container}>
       <View>
         {/* Header */}
         <View style={styles.header}>
           <Image
-            source={{ uri: clubInfo.coverImage }}
+            source={{
+              uri: clubInfo?.image ?? "https://placehold/60x60",
+            }}
             style={styles.coverImage}
           />
           <View style={styles.headerOverlay}></View>
@@ -122,7 +185,10 @@ const ClubProfile = () => {
         <View style={styles.clubInfoContainer}>
           <View style={styles.clubInfo}>
             <View style={styles.clubInfoHeader}>
-              <Image source={{ uri: clubInfo.logo }} style={styles.clubLogo} />
+              <Image
+                source={{ uri: clubInfo.image ?? "https://placehold/60x60" }}
+                style={styles.clubLogo}
+              />
               <View style={styles.clubDetails}>
                 <Text style={styles.clubName}>
                   {clubInfo.name}
@@ -137,17 +203,19 @@ const ClubProfile = () => {
             <View style={styles.statsContainer}>
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>
-                  👥 {clubInfo.stats.members}
+                  👥 {clubInfo.clubMembers.length}
                 </Text>
                 <Text style={styles.statLabel}>Members</Text>
               </View>
               <View style={styles.statItem}>
-                <Text style={styles.statValue}>📅 {clubInfo.stats.events}</Text>
+                <Text style={styles.statValue}>
+                  📅 {clubInfo.events.length}
+                </Text>
                 <Text style={styles.statLabel}>Events</Text>
               </View>
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>
-                  🏆 {clubInfo.stats.tournaments}
+                  🏆 {clubInfo.clubMembers.length}
                 </Text>
                 <Text style={styles.statLabel}>Tournaments</Text>
               </View>
@@ -188,9 +256,9 @@ const ClubProfile = () => {
         <View style={styles.tabContent}>
           {activeTab === "team" && (
             <FlatList
-              data={clubInfo.team}
-              renderItem={renderTeamMember}
-              keyExtractor={(item) => item.id}
+              data={clubInfo.clubMembers}
+              renderItem={({ item }) => <TeamMember member={item} />}
+              keyExtractor={(item) => item.userId!}
               numColumns={4}
               columnWrapperStyle={styles.teamGrid}
             />

@@ -96,7 +96,12 @@ const ClubsPage = () => {
   const ClubCard = ({ club }: { club: Club }) => (
     <Pressable
       style={styles.clubCard}
-      onPress={() => router.push("/(root)/(drawer)/(tabs)/(clubs)/clubProfile")}
+      onPress={() =>
+        router.push({
+          pathname: "/(root)/(drawer)/(tabs)/(clubs)/clubProfile",
+          params: { clubID: club.id }, // Assuming club.id contains the club's unique ID
+        })
+      }
     >
       <Image
         source={{

@@ -33,7 +33,7 @@ export const capstoneRouter = {
         .from(ideas)
         .leftJoin(ideaMembers, sql`${ideas.id} = ${ideaMembers.idea_id}`)
         .groupBy(ideas.id)
-        .orderBy(asc(ideas.id));
+        .orderBy(asc(ideas.title));
 
       // Apply filter if the input is true
         const allIdeas = input === true 
@@ -77,7 +77,8 @@ export const capstoneRouter = {
             description: ideas.description,
         })
         .from(ideas)
-        .where(sql`${ideas.title} ILIKE ${`%${input.title}%`}`);
+        .where(sql`${ideas.title} ILIKE ${`%${input.title}%`}`)
+        .orderBy(asc(ideas.title));
 
         if(ideasArray.length === 0){
             throw new Error('No ideas found');
@@ -98,6 +99,7 @@ export const capstoneRouter = {
             id: users.id,
             name: users.name,
             role: ideaMembers.role,
+            major: users.major,
     })
     
     .from(ideaMembers)

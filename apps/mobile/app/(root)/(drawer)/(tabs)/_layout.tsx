@@ -37,7 +37,7 @@ const RootLayout = () => {
       <Tabs.Screen
         name="(capstone)"
         options={{
-          title: "capstone",
+          title: "Capstone",
           headerShown: true,
           tabBarIcon: ({ color }) => (
             <Ionicons name="person" size={24} color={color} />

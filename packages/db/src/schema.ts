@@ -4,7 +4,6 @@ import {
   relations,
   sql,
 } from "drizzle-orm";
-import { varchar } from "drizzle-orm/mysql-core";
 import {
   pgTable,
   text,
@@ -12,6 +11,8 @@ import {
   boolean,
   uuid,
   integer,
+  primaryKey,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { join } from "path";
 import { permission, title } from "process";
@@ -113,6 +114,9 @@ export const events = pgTable("events", {
   location: text("location", {}), // Location of the event
   capacity: integer("capacity"), // Capacity of the event
   cancellationDeadline: timestamp("cancellation_deadline", {}),
+  clubId: uuid("club_id")
+    .notNull()
+    .references(() => clubs.id),
 });
 
 // Capstone related schemas
@@ -177,23 +181,50 @@ export const clubs = pgTable("clubs", {
   name: text("name").notNull(),
   description: text("description"),
   image: text("image"),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
   presidentId: text("president_id")
     .notNull()
     .references(() => users.id),
+  gender: text({ enum: ["Male", "Female", "Mixed"] }).notNull(),
 });
 
-export const clubMembers = pgTable("club_members", {
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  role: text("role").notNull(),
-  joinedAt: timestamp("joined_at").notNull().defaultNow(),
-});
+export const clubMembers = pgTable(
+  "club_members",
+  {
+    clubId: uuid("club_id")
+      .notNull()
+      .references(() => clubs.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role").notNull(),
+    joinedAt: timestamp("joined_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("clubMemberId").on(t.clubId, t.userId)],
+);
+
+export const clubRelation = relations(clubs, ({ many }) => ({
+  events: many(events),
+  clubMembers: many(clubMembers),
+}));
+
+export const eventClubsRelation = relations(events, ({ one }) => ({
+  club: one(clubs, {
+    fields: [events.clubId],
+    references: [clubs.id],
+  }),
+}));
+export const membersRelation = relations(clubMembers, ({ one }) => ({
+  club: one(clubs, {
+    fields: [clubMembers.clubId],
+    references: [clubs.id],
+  }),
+  users: one(users, {
+    fields: [clubMembers.userId],
+    references: [users.id],
+  }),
+}));
 
 export const clubPosts = pgTable("club_posts", {
   id: uuid("id")
@@ -242,8 +273,8 @@ export const departments = pgTable("departments", {
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
   name: text("name").notNull(),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export const majors = pgTable("majors", {
@@ -254,8 +285,8 @@ export const majors = pgTable("majors", {
   departmentId: uuid("department_id")
     .notNull()
     .references(() => departments.id),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export type Session = InferSelectModel<typeof sessions>;

@@ -1,331 +1,358 @@
+import { useState } from "react";
 import {
   View,
   Text,
+  TouchableOpacity,
+  TextInput,
   Image,
-  Pressable,
   ScrollView,
+  StyleSheet,
+  FlatList,
+  Pressable,
   ActivityIndicator,
-  Alert,
 } from "react-native";
-import { Redirect, useRouter } from "expo-router";
+import { Picker } from "@react-native-picker/picker";
+import { Feather } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { api } from "@/lib/trpc-client";
-import { useState } from "react";
 
-const clubs = [
-  {
-    label: "Game Clubs",
-    icon: require("@/assets/images/Game_clubs_2.png"),
-    iconSelected: require("@/assets/images/Game_clubs_white.png"),
-    background: require("@/assets/images/the_commen_image.png"),
-    accountImage: require("@/assets/images/the_icon_of_the_club.png"),
-    description:
-      "The mental and e-sports club at KFUPM, fostering gaming competitiveness and hosting events.",
-  },
-  {
-    label: "VC Clubs",
-    icon: require("@/assets/images/VC_clubs_2.png"),
-    iconSelected: require("@/assets/images/VC_clubs_2.png"),
-    background: require("@/assets/images/the_icon_of_the_club.png"),
-    accountImage: require("@/assets/images/the_icon_of_the_club.png"),
-    description: "The VC clubs focus on venture capital and entrepreneurship.",
-  },
-  {
-    label: "ME Clubs",
-    icon: require("@/assets/images/ME_2.png"),
-    iconSelected: require("@/assets/images/ME_2.png"),
-    background: require("@/assets/images/the_icon_of_the_club.png"),
-    accountImage: require("@/assets/images/the_icon_of_the_club.png"),
-    description: "The ME clubs focus on mechanical engineering and innovation.",
-  },
-  {
-    label: "ISE Clubs",
-    icon: require("@/assets/images/ISE_2.png"),
-    iconSelected: require("@/assets/images/ISE_2.png"),
-    background: require("@/assets/images/the_icon_of_the_club.png"),
-    accountImage: require("@/assets/images/the_icon_of_the_club.png"),
-    description: "The ISE clubs focus on industrial and systems engineering.",
-  },
-];
-export default function ClubsScreen() {
-  const [selectedClub, setSelectedClub] = useState<(typeof clubs)[0]>(clubs[0]);
-  const router = useRouter();
-  const [requestSent, setRequestSent] = useState(false);
-
+const ClubsPage = () => {
+  const [selectedGender, setSelectedGender] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
   const {
-    data: upcomingEvents,
-    isPending: eventsPending,
-    isError: eventsError,
-  } = api.clubs.getAllEvents.useQuery();
+    data: clubs,
+    isPending: clubsPending,
+    isError: clubsError,
+    error,
+  } = api.clubs.getAllClubsInfo.useQuery();
+  // Sample club data - in real app this would come from an API
+  // const clubs = [
+  //   {
+  //     id: "1",
+  //     name: "Gaming Club",
+  //     category: "Game",
+  //     gender: "Male",
+  //     members: 156,
+  //     image:
+  //       "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+  //   },
+  //   {
+  //     id: "2",
+  //     name: "Robotics Society",
+  //     category: "ME",
+  //     gender: "Mixed",
+  //     members: 89,
+  //     image: "https://via.placeholder.com/300x200",
+  //   },
+  //   {
+  //     id: "3",
+  //     name: "Programming Club",
+  //     category: "VC",
+  //     gender: "Female",
+  //     members: 120,
+  //     image: "https://via.placeholder.com/300x200",
+  //   },
+  //   {
+  //     id: "4",
+  //     name: "Chess Club",
+  //     category: "Game",
+  //     gender: "Male",
+  //     members: 45,
+  //     image: "https://via.placeholder.com/300x200",
+  //   },
+  //   {
+  //     id: "5",
+  //     name: "AI Research Group",
+  //     category: "VC",
+  //     gender: "Mixed",
+  //     members: 78,
+  //     image: "https://via.placeholder.com/300x200",
+  //   },
+  // ];
 
-  if (eventsPending) return <ActivityIndicator size="large" color="blue" />;
-  if (eventsError) return <Text>Error</Text>;
+  const categories = ["All", "Game", "VC", "ME"];
+  const genderOptions = ["All", "Male", "Female", "Mixed"];
 
-  const handleRequestToJoin = () => {
-    setRequestSent(true);
-    setTimeout(() => setRequestSent(false), 3000); // Hide the message after 3 seconds
+  // const filteredClubs = clubs?.filter((club) => {
+  //   const matchesGender =
+  //     selectedGender === "All" || club.gender === selectedGender;
+  //   // const matchesCategory =
+  //   // selectedCategory === "All" || club.category === selectedCategory;
+  //   const matchesSearch = club.name
+  //     .toLowerCase()
+  //     .includes(searchQuery.toLowerCase());
+  //   return matchesGender && matchesSearch;
+  // });
+
+  type Club = {
+    id: string;
+    name: string;
+    image: string | null;
+    members: number;
+    gender: string;
   };
+  const ClubCard = ({ club }: { club: Club }) => (
+    <Pressable
+      style={styles.clubCard}
+      onPress={() => router.push("/(root)/(drawer)/(tabs)/(clubs)/clubProfile")}
+    >
+      <Image
+        source={{
+          uri:
+            club.image ??
+            "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+        }}
+        style={styles.clubImage}
+      />
+      <View style={styles.clubInfo}>
+        <View style={styles.clubHeader}>
+          <Text style={styles.clubName}>{club.name}</Text>
+          <Text style={styles.clubGender}>{club.gender}</Text>
+        </View>
+        <View style={styles.clubDetails}>
+          <Text style={styles.clubMembersCategory}>
+            {club.members} members • {club.name}
+          </Text>
+        </View>
+        <TouchableOpacity style={styles.joinButton}>
+          <Text style={styles.joinButtonText}>Request to join</Text>
+        </TouchableOpacity>
+      </View>
+    </Pressable>
+  );
+  if (clubsPending) {
+    return <ActivityIndicator />;
+  }
+  if (clubsError) {
+    console.log(error);
+    return <Text> Error</Text>;
+  }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "white" }}>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 80 }}
-      >
-        {/* Club Filters */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginVertical: 16 }}
-        >
-          {clubs.map((club, index) => (
-            <Pressable
-              key={index}
-              onPress={() => setSelectedClub(club)}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                backgroundColor:
-                  selectedClub?.label === club.label ? "#34A85D" : "#FFFFFF",
-                paddingVertical: 12,
-                paddingHorizontal: 16,
-                borderRadius: 20,
-              }}
-            >
-              <Image
-                source={
-                  selectedClub?.label === club.label
-                    ? club.iconSelected
-                    : club.icon
-                }
-                style={{ width: 20, height: 20, marginRight: 8 }}
-              />
-              <Text
-                style={{
-                  fontSize: 14,
-                  fontWeight: "500",
-                  color:
-                    selectedClub?.label === club.label ? "#FFFFFF" : "#000",
-                }}
-              >
-                {club.label}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+    <View style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        {/* Search Bar */}
+        <View style={styles.searchBar}>
+          <Feather
+            name="search"
+            size={20}
+            color="#999"
+            style={styles.searchIcon}
+          />
+          <TextInput
+            placeholder="Search clubs..."
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            style={styles.searchInput}
+          />
+        </View>
 
-        {/* Club Profile Section */}
-        {selectedClub && (
-          <Pressable
-            onPress={() => router.push("/(root)/(drawer)/(tabs)/(clubs)/page")}
-          >
-            <View
-              style={{
-                marginBottom: 20,
-                backgroundColor: "#E8F5E9",
-                borderRadius: 10,
-                padding: 16,
-              }}
-            >
-              <Image
-                source={selectedClub.background}
-                style={{ width: "100%", height: 150, borderRadius: 10 }}
-              />
-              <View style={{ position: "absolute", top: 114, left: 20 }}>
-                <Image
-                  source={selectedClub.accountImage}
-                  style={{ width: 75, height: 75, borderRadius: 25 }}
-                />
-              </View>
-              <Pressable
-                onPress={handleRequestToJoin}
-                style={{
-                  backgroundColor: "#34A85D",
-                  paddingHorizontal: 20,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  marginTop: 10,
-                  alignSelf: "flex-start",
-                  left: 200,
-                  top: 0,
-                }}
-              >
-                <Text style={{ color: "white" }}>Request to join</Text>
-              </Pressable>
-              <Text
-                style={{ fontSize: 18, fontWeight: "bold", marginTop: -22 }}
-              >
-                {selectedClub.label}
-              </Text>
-              <Text style={{ fontSize: 14, color: "gray", marginTop: 3 }}>
-                {selectedClub.description}
-              </Text>
-            </View>
-          </Pressable>
-        )}
-
-        {/* Section: Upcoming Events */}
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 10,
-          }}
+        {/* Filter Toggle */}
+        <TouchableOpacity
+          onPress={() => setShowFilters(!showFilters)}
+          style={styles.filterToggle}
         >
-          <Text style={{ fontSize: 18, fontWeight: "bold" }}>
-            Upcoming Events
+          <Feather name="filter" size={20} color="#666" />
+          <Text style={styles.filterToggleText}>Filters</Text>
+          <Feather
+            name="chevron-down"
+            size={20}
+            color="#666"
+            style={[
+              styles.filterToggleIcon,
+              showFilters && styles.filterToggleIconRotated,
+            ]}
+          />
+        </TouchableOpacity>
+      </View>
+
+      {/* Expandable Filters */}
+      {showFilters && (
+        <View style={styles.filters}>
+          <View style={styles.filterItem}>
+            <Text style={styles.filterLabel}>Gender</Text>
+            <Picker
+              selectedValue={selectedGender}
+              onValueChange={(itemValue) => setSelectedGender(itemValue)}
+              style={styles.picker}
+            >
+              {genderOptions.map((gender) => (
+                <Picker.Item key={gender} label={gender} value={gender} />
+              ))}
+            </Picker>
+          </View>
+          <View style={styles.filterItem}>
+            <Text style={styles.filterLabel}>College</Text>
+            <Picker
+              selectedValue={selectedCategory}
+              onValueChange={(itemValue) => setSelectedCategory(itemValue)}
+              style={styles.picker}
+            >
+              {categories.map((category) => (
+                <Picker.Item key={category} label={category} value={category} />
+              ))}
+            </Picker>
+          </View>
+        </View>
+      )}
+
+      {/* Main Content */}
+      <FlatList
+        data={clubs}
+        renderItem={({ item }) => <ClubCard club={item} />}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.clubList}
+        ListEmptyComponent={
+          <Text style={styles.noResults}>
+            No clubs found matching your criteria
           </Text>
-          <Pressable onPress={() => console.log("See All")}>
-            <Text style={{ color: "green" }}>See All</Text>
-          </Pressable>
-        </View>
+        }
+      />
 
-        {/* Event List */}
-        {upcomingEvents.map((event, index) => (
-          <View
-            key={index}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              backgroundColor: "#F8F8F8",
-              padding: 12,
-              borderRadius: 10,
-              marginBottom: 10,
-            }}
-          >
-            {/* Event Image */}
-            <Image
-              source={require("@/assets/images/Regenerative_Engineering.png")}
-              style={{
-                width: 60,
-                height: 60,
-                borderRadius: 10,
-                marginRight: 12,
-              }}
-            />
-
-            {/* Event Details */}
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, fontWeight: "bold" }}>
-                {event.title}
-              </Text>
-              <Text style={{ color: "gray", marginVertical: 5 }}>
-                by{" "}
-                <Text style={{ color: "green", fontWeight: "bold" }}>
-                  {/* {event.club} {event.clubIcon} */}
-                </Text>
-              </Text>
-
-              {/* Location & Date */}
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginTop: 4,
-                }}
-              >
-                <Image
-                  source={require("@/assets/images/location.png")}
-                  style={{ width: 14, height: 14, marginRight: 5 }}
-                />
-                <Text style={{ fontSize: 12, color: "gray", marginRight: 10 }}>
-                  {event.location}
-                </Text>
-
-                <Image
-                  source={require("@/assets/images/calendar.png")}
-                  style={{ width: 14, height: 14, marginRight: 5 }}
-                />
-                <Text style={{ fontSize: 12, color: "gray" }}>
-                  {event.eventDate?.toISOString().substring(0, 10)}
-                </Text>
-              </View>
-            </View>
-
-            {/* Join Button */}
-            <Pressable
-              style={{
-                backgroundColor: "#16a34a",
-                paddingHorizontal: 20,
-                paddingVertical: 8,
-                borderRadius: 8,
-              }}
-            >
-              <Text style={{ color: "white" }}>Join</Text>
-            </Pressable>
-          </View>
-        ))}
-
-        {/* Section: Popular Now */}
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 10,
-          }}
-        >
-          <Text style={{ fontSize: 18, fontWeight: "bold" }}>Popular Now</Text>
-          <Pressable onPress={() => console.log("See All")}>
-            <Text style={{ color: "green" }}>See All</Text>
-          </Pressable>
-        </View>
-
-        {/* Event Card (Valorant Tournament) */}
-        <View
-          style={{
-            backgroundColor: "#2A2A2A",
-            borderRadius: 12,
-            marginBottom: 10,
-          }}
-        >
-          {/* Event Image with Club Name */}
-          <View style={{ position: "relative" }}>
-            <Image
-              source={require("@/assets/images/valorant_promo.png")}
-              style={{ width: "100%", height: 180, borderRadius: 10 }}
-            />
-
-            {/* Club Name - Centered on Top */}
-            <View
-              style={{
-                position: "absolute",
-                top: 10,
-                left: "50%",
-                transform: [{ translateX: -80 }],
-                backgroundColor: "rgba(255,255,255,0.9)",
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderRadius: 16,
-              }}
-            >
-              <Text
-                style={{ fontSize: 12, fontWeight: "bold", color: "#4A4A4A" }}
-              >
-                Intellectual & Electronics Sports Club
-              </Text>
-            </View>
-          </View>
-
-          {/* Event Details */}
-          <View
-            style={{
-              backgroundColor: "#EDEDED",
-              padding: 12,
-              borderBottomLeftRadius: 10,
-              borderBottomRightRadius: 10,
-            }}
-          >
-            <Text
-              style={{ fontSize: 16, fontWeight: "bold", color: "#2A2A2A" }}
-            >
-              Valorant Tournament
-            </Text>
-            <Text style={{ fontSize: 12, color: "#4A4A4A", marginTop: 4 }}>
-              THU 26 May, 09:00 - FRI 27 May, 10:00
-            </Text>
-          </View>
-        </View>
-      </ScrollView>
+      {/* Bottom Navigation */}
     </View>
   );
-}
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#f5f5f5",
+  },
+  header: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 16,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f0f0f0",
+    borderRadius: 8,
+    padding: 8,
+    marginBottom: 16,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+  },
+  filterToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  filterToggleText: {
+    marginLeft: 8,
+    color: "#666",
+  },
+  filterToggleIcon: {
+    marginLeft: 4,
+  },
+  filterToggleIconRotated: {
+    transform: [{ rotate: "180deg" }],
+  },
+  filters: {
+    backgroundColor: "#f9f9f9",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
+  },
+  filterItem: {
+    marginBottom: 16,
+  },
+  filterLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 4,
+    color: "#333",
+  },
+  picker: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+  },
+  clubList: {
+    padding: 16,
+  },
+  clubCard: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    marginBottom: 16,
+    overflow: "hidden",
+  },
+  clubImage: {
+    width: 200,
+    height: 100,
+  },
+  clubInfo: {
+    padding: 16,
+  },
+  clubHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  clubName: {
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+  clubGender: {
+    fontSize: 12,
+    backgroundColor: "#f0f0f0",
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+  },
+  clubDetails: {
+    marginBottom: 12,
+  },
+  clubMembersCategory: {
+    fontSize: 14,
+    color: "#666",
+  },
+  joinButton: {
+    backgroundColor: "#4CAF50",
+    padding: 12,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  joinButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  noResults: {
+    textAlign: "center",
+    marginTop: 32,
+    color: "#666",
+  },
+  bottomNav: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    backgroundColor: "#fff",
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#e0e0e0",
+  },
+  navItem: {
+    alignItems: "center",
+  },
+  navItemText: {
+    fontSize: 12,
+    color: "#666",
+  },
+  activeNavItem: {
+    color: "#4CAF50",
+  },
+});
+
+export default ClubsPage;

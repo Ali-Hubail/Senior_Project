@@ -4,7 +4,18 @@ import {
   relations,
   sql,
 } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, integer } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  timestamp,
+  boolean,
+  uuid,
+  integer,
+  primaryKey,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { join } from "path";
+import { permission, title } from "process";
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
@@ -85,6 +96,29 @@ export const chirpUserRelation = relations(chirps, ({ one }) => ({
     references: [users.id],
   }),
 }));
+// export const events = pgTable("events", {
+//   // Primary Key
+//   title: varchar("title", { length: 255 }), // Title of the event
+//   description: varchar("description", { length: 1024 }), // Description of the event
+//   eventDate: timestamp("event_date"), // Date and time of the event
+//   location: varchar("location", { length: 255 }), // Location of the event
+//   capacity: integer("capacity"), // Capacity of the event
+//   cancellationDeadline: timestamp("cancellation_deadline", {}), // Cancellation deadline
+// });
+export const events = pgTable("events", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  title: text("title", {}), // Title of the event
+  description: text("description", {}), // Description of the event
+  eventDate: timestamp("event_date"), // Date and time of the event
+  location: text("location", {}), // Location of the event
+  capacity: integer("capacity"), // Capacity of the event
+  cancellationDeadline: timestamp("cancellation_deadline", {}),
+  clubId: uuid("club_id")
+    .notNull()
+    .references(() => clubs.id),
+});
 
 // Capstone related schemas
 
@@ -109,12 +143,137 @@ export const ideaRequests = pgTable('idea_requests', {
   requested_at: timestamp('requested_at').notNull().defaultNow(),
 });
 
-export const capstoneMembershipRequest = pgTable('capstone_membership_requests', {
-  id: text('id').primaryKey().default(sql`uuid_generate_v4()`),
-  user_id: text('user_id').notNull().references(() => users.id),
-  capstone_id: text('capstone_id').notNull().references(() => ideas.id),
-  status: text('status').notNull(),
-  requested_at: timestamp('requested_at').notNull().defaultNow(),
+export const capstoneMembershipRequest = pgTable(
+  "capstone_membership_requests",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    capstone_id: uuid("capstone_id")
+      .notNull()
+      .references(() => ideas.id),
+    status: text("status").notNull(),
+    requested_at: timestamp("requested_at").notNull().defaultNow(),
+  },
+);
+
+//Club Schema
+export const clubs = pgTable("clubs", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  image: text("image"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  presidentId: text("president_id")
+    .notNull()
+    .references(() => users.id),
+  gender: text({ enum: ["Male", "Female", "Mixed"] }).notNull(),
+});
+
+export const clubMembers = pgTable(
+  "club_members",
+  {
+    clubId: uuid("club_id")
+      .notNull()
+      .references(() => clubs.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role").notNull(),
+    joinedAt: timestamp("joined_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("clubMemberId").on(t.clubId, t.userId)],
+);
+
+export const clubRelation = relations(clubs, ({ many }) => ({
+  events: many(events),
+  clubMembers: many(clubMembers),
+}));
+
+export const eventClubsRelation = relations(events, ({ one }) => ({
+  club: one(clubs, {
+    fields: [events.clubId],
+    references: [clubs.id],
+  }),
+}));
+export const membersRelation = relations(clubMembers, ({ one }) => ({
+  club: one(clubs, {
+    fields: [clubMembers.clubId],
+    references: [clubs.id],
+  }),
+  users: one(users, {
+    fields: [clubMembers.userId],
+    references: [users.id],
+  }),
+}));
+
+export const clubPosts = pgTable("club_posts", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  title: text("title").notNull(),
+  clubId: uuid("club_id")
+    .notNull()
+    .references(() => clubs.id),
+  creatorId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  image: text("image"),
+});
+
+export const membershipRequest = pgTable("membership_requests", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  clubId: uuid("club_id")
+    .notNull()
+    .references(() => clubs.id),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  status: text("status").notNull(),
+  requestedAt: timestamp("requested_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const clubAdmins = pgTable("club_admins", {
+  clubId: uuid("club_id")
+    .notNull()
+    .references(() => clubs.id),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  role: text("role").notNull(),
+});
+
+export const departments = pgTable("departments", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const majors = pgTable("majors", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("name").notNull(),
+  departmentId: uuid("department_id")
+    .notNull()
+    .references(() => departments.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 

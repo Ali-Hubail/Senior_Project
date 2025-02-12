@@ -8,7 +8,7 @@ import {
   TextInput,
   TouchableOpacity,
 } from "react-native";
-import { api } from "../../../../../../lib/trpc-client"; // Adjust the path as needed
+import { api } from "../../../../../../lib/trpc-client";
 import IdeaCard from "../(IdeaCard)";
 import { Feather } from "@expo/vector-icons";
 
@@ -36,7 +36,7 @@ const SeeAllIdeas: React.FC = () => {
     data: apiData,
     isPending: isLoading,
     isError,
-  } = api.capstone.getAllIdeas.useQuery();
+  } = api.capstone.getAllIdeas.useQuery(false);
 
   // Handle the case where `apiData` might be undefined
   /**
@@ -44,17 +44,23 @@ const SeeAllIdeas: React.FC = () => {
    * @param numberOfStudents - The number of students in the project.
    * @returns A string representing the color.
    */
-  const getStudentColor = (numberOfStudents: string): string => {
-    const parsedNumber = parseInt(numberOfStudents, 10); // Convert string to number
+  const getStudentColor = (memberIndex: string): string => {
+    const parsedIndex = parseInt(memberIndex, 10); // Convert string to number
 
-    if (parsedNumber === 1 || parsedNumber === 2) {
-      return "#C7EA46";
-    } else if (parsedNumber === 3 || parsedNumber === 4) {
-      return "#F2F273";
-    } else if (parsedNumber === 5 || parsedNumber === 6) {
-      return "#EF9A9A";
+    // Gradient from green to dark red
+    const colors = [
+      "#C7EA46", // Light Green (1/6)
+      "#A3D65C", // Greenish Yellow (2/6)
+      "#F2F273", // Yellow (3/6)
+      "#F2C573", // Orange (4/6)
+      "#EF9A9A", // Light Red (5/6)
+      "#B71C1C", // Dark Red (6/6)
+    ];
+
+    if (parsedIndex >= 1 && parsedIndex <= 6) {
+      return colors[parsedIndex - 1];
     }
-    return "transparent"; // Default color if no condition is met
+    return "transparent"; // Default color if out of range
   };
 
   const projects: IdeaCardProps[] =

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
@@ -7,35 +7,37 @@ import {
   Image,
   TouchableOpacity,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { api } from "../../../../../lib/trpc-client"; // Adjust the path as needed
 import IdeaCard from "./(IdeaCard)";
-import cardButtonColor from "../../../../../constants/Colors"; // Adjust the path as needed
 
 interface Project {
   id: string;
   title: string;
   description: string;
-  number_of_students: number;
+  number_of_students: number | unknown;
 }
 
 // Define the type for the mapped project to be passed to IdeaCard
 interface IdeaCardProps {
+  id: string;
   title: string;
   description: string;
   image: string;
-  major: string;
+  majors: string[];
   majorColor: string;
   seats: string;
   seatsColor: string;
 }
 
 const CapstoneScreen: React.FC = () => {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState("Projects");
   const {
     data: apiData,
     isPending: isLoading,
     isError,
-  } = api.capstone.getAllIdeas.useQuery();
+  } = api.capstone.getAllIdeas.useQuery(true);
 
   // Handle the case where `apiData` might be undefined
   /**
@@ -43,28 +45,35 @@ const CapstoneScreen: React.FC = () => {
    * @param numberOfStudents - The number of students in the project.
    * @returns A string representing the color.
    */
-  const getStudentColor = (numberOfStudents: string): string => {
-    const parsedNumber = parseInt(numberOfStudents, 10); // Convert string to number
+  const getStudentColor = (memberIndex: string): string => {
+    const parsedIndex = parseInt(memberIndex, 10); // Convert string to number
 
-    if (parsedNumber === 1 || parsedNumber === 2) {
-      return "#C7EA46";
-    } else if (parsedNumber === 3 || parsedNumber === 4) {
-      return "#F2F273";
-    } else if (parsedNumber === 5 || parsedNumber === 6) {
-      return "#EF9A9A";
+    // Gradient from green to dark red
+    const colors = [
+      "#C7EA46", // Light Green (1/6)
+      "#A3D65C", // Greenish Yellow (2/6)
+      "#F2F273", // Yellow (3/6)
+      "#F2C573", // Orange (4/6)
+      "#EF9A9A", // Light Red (5/6)
+      "#B71C1C", // Dark Red (6/6)
+    ];
+
+    if (parsedIndex >= 1 && parsedIndex <= 6) {
+      return colors[parsedIndex - 1];
     }
-    return "transparent"; // Default color if no condition is met
+    return "transparent"; // Default color if out of range
   };
 
   const projects: IdeaCardProps[] =
     apiData?.map((project: Project) => ({
+      id: project.id,
       title: project.title,
       description: project.description,
       image: "https://via.placeholder.com/100", // Static placeholder for the image
-      major: "ME remain", // Static placeholder for the major
+      majors: ["ME", "COE"], // Static placeholder for the major
       majorColor: "#FEA400", // Static placeholder for the major color
       seats: `${project.number_of_students ?? 0}/6`, // Map `number_of_students`
-      seatsColor: getStudentColor(project.number_of_students), // Conditional color
+      seatsColor: getStudentColor(`${project.number_of_students ?? 0}`), // Conditional color
     })) || [];
 
   if (isLoading) {
@@ -85,6 +94,7 @@ const CapstoneScreen: React.FC = () => {
       </View>
     );
   }
+
   return (
     <View className="flex-1 bg-gray-100">
       {/* Header */}
@@ -132,8 +142,8 @@ const CapstoneScreen: React.FC = () => {
         {/* Featured Project */}
         <View className="bg-white p-4 rounded-lg mb-5 shadow-md ml-2 mr-2">
           <Image
-            source={{ uri: "https://via.placeholder.com/150" }}
-            className="w-full h-40 rounded-lg mb-3"
+            source={require("@/assets/images/valorant_promo.png")}
+            className="w-full h-fill rounded-lg mb-3"
           />
           <Text className="text-lg font-bold mb-2">
             Smart Air Purification System
@@ -144,7 +154,7 @@ const CapstoneScreen: React.FC = () => {
             like PM2.5 and CO2, activating HEPA filters for cleaner air.
           </Text>
           <TouchableOpacity
-            onPress={() => console.log(projects)}
+            onPress={() => console.log(apiData)}
             className={`bg-[#34A853] py-2 px-4 rounded-lg`}
           >
             <Text className="text-white text-center">See the details</Text>
@@ -154,20 +164,26 @@ const CapstoneScreen: React.FC = () => {
         {/* Remaining Members Section */}
         <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">
           <Text className="text-lg font-bold">Remain members</Text>
-          <TouchableOpacity onPress={() => console.log("See All clicked")}>
+          <TouchableOpacity
+            onPress={() => router.push("./(capstone)/(seeAllIdeas)")}
+          >
             <Text className="text-green-600 text-sm">See All</Text>
           </TouchableOpacity>
         </View>
 
         {/* Remaining Project Cards */}
-        {projects?.map((project, index) => (
-          <IdeaCard
-            key={index}
-            index={index}
-            card={project}
-            onPressSeeMore={(index) => console.log(`Project ${index} clicked`)}
-          />
-        ))}
+        {projects?.map((project, index) => {
+          return (
+            <IdeaCard
+              key={index}
+              index={index}
+              card={project}
+              onPressSeeMore={() => router.push(`./projectPage/${project.id}`)}
+            />
+          );
+
+          return null;
+        })}
       </ScrollView>
     </View>
   );

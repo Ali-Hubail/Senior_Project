@@ -22,6 +22,7 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull(),
+  major: text("major"),
   image: text("image"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
@@ -74,7 +75,7 @@ export const verifications = pgTable("verifications", {
 });
 
 export const chirps = pgTable("chirps", {
-  id: uuid("id")
+  id: text("id")
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
   chirp: text("chirp"),
@@ -121,39 +122,25 @@ export const events = pgTable("events", {
 
 // Capstone related schemas
 
-export const ideas = pgTable("ideas", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  title: text("title").notNull(),
-  description: text("description").notNull(),
-  creatorId: text("creator_id")
-    .notNull()
-    .references(() => users.id), // Adjusted to `text`
+export const ideas = pgTable('ideas', {
+  id: text('id').primaryKey().default(sql`uuid_generate_v4()`),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  creatorId: text('creator_id').notNull().references(() => users.id), // Adjusted to `text`
 });
 
-export const ideaMembers = pgTable("idea_members", {
-  idea_id: uuid("idea_id")
-    .notNull()
-    .references(() => ideas.id),
-  user_id: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  role: text("role").notNull(),
+export const ideaMembers = pgTable('idea_members', {
+  idea_id: text('idea_id').notNull().references(() => ideas.id),
+  user_id: text('user_id').notNull().references(() => users.id),
+  role: text('role').notNull(),
 });
 
-export const ideaRequests = pgTable("idea_requests", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  user_id: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  idea_id: uuid("idea_id")
-    .notNull()
-    .references(() => ideas.id),
-  status: text("status").notNull(),
-  requested_at: timestamp("requested_at").notNull().defaultNow(),
+export const ideaRequests = pgTable('idea_requests', {
+  id: text('id').primaryKey().default(sql`uuid_generate_v4()`),
+  user_id: text('user_id').notNull().references(() => users.id),
+  idea_id: text('idea_id').notNull().references(() => ideas.id),
+  status: text('status').notNull(),
+  requested_at: timestamp('requested_at').notNull().defaultNow(),
 });
 
 export const capstoneMembershipRequest = pgTable(
@@ -289,6 +276,7 @@ export const majors = pgTable("majors", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+
 export type Session = InferSelectModel<typeof sessions>;
 export type User = InferSelectModel<typeof users>;
 export type Account = InferSelectModel<typeof accounts>;
@@ -299,6 +287,4 @@ export type WriteChirp = InferInsertModel<typeof chirps>;
 export type Idea = InferSelectModel<typeof ideas>;
 export type IdeaMember = InferSelectModel<typeof ideaMembers>;
 export type IdeaRequest = InferSelectModel<typeof ideaRequests>;
-export type CapstoneMembershipRequest = InferSelectModel<
-  typeof capstoneMembershipRequest
->;
+export type CapstoneMembershipRequest = InferSelectModel<typeof capstoneMembershipRequest>;

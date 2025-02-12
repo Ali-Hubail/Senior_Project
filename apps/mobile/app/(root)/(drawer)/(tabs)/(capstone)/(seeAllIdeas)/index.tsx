@@ -1,5 +1,12 @@
 import { useState, useEffect } from "react";
-import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from "react-native";
+import {
+  View,
+  Text,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { api } from "../../../../../../lib/trpc-client";
 import IdeaCard from "../(IdeaCard)";
@@ -25,8 +32,17 @@ interface IdeaCardProps {
 
 const getStudentColor = (memberIndex: string): string => {
   const parsedIndex = parseInt(memberIndex, 10);
-  const colors = ["#C7EA46", "#A3D65C", "#F2F273", "#F2C573", "#EF9A9A", "#B71C1C"];
-  return parsedIndex >= 1 && parsedIndex <= 6 ? colors[parsedIndex - 1] : "transparent";
+  const colors = [
+    "#C7EA46",
+    "#A3D65C",
+    "#F2F273",
+    "#F2C573",
+    "#EF9A9A",
+    "#B71C1C",
+  ];
+  return parsedIndex >= 1 && parsedIndex <= 6
+    ? colors[parsedIndex - 1]
+    : "transparent";
 };
 
 const SeeAllIdeas: React.FC = () => {
@@ -44,10 +60,13 @@ const SeeAllIdeas: React.FC = () => {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  const { data: apiData, isPending: isLoading, isError } =
-    debouncedQuery.length >= 2
-      ? api.capstone.searchIdeas.useQuery({ title: debouncedQuery })
-      : api.capstone.getAllIdeas.useQuery(false);
+  const {
+    data: apiData,
+    isPending: isLoading,
+    isError,
+  } = debouncedQuery.length >= 2
+    ? api.capstone.searchIdeas.useQuery({ title: debouncedQuery })
+    : api.capstone.getAllIdeas.useQuery(false);
 
   const projects: IdeaCardProps[] =
     (apiData as Project[])?.map((project: Project) => ({
@@ -72,8 +91,26 @@ const SeeAllIdeas: React.FC = () => {
 
   if (isError) {
     return (
-      <View className="flex-1 justify-center items-center bg-gray-100">
-        <Text className="text-red-500">Failed to load projects. Please try again later.</Text>
+      <View className="flex-1 bg-gray-100">
+        <ScrollView>
+          {/* Search Bar */}
+          <View className="flex-row items-center bg-white rounded-2xl pr-3 pl-3 pt-2 pb-2 mx-4 mt-4 mb-4">
+            <TextInput
+              placeholder="Search"
+              className="flex-1 text-base text-gray-600"
+              placeholderTextColor="#9ca3af"
+              value={searchQuery}
+              onChangeText={(text) => setSearchQuery(text)}
+            />
+            <TouchableOpacity>
+              <Feather name="search" size={20} color="#9ca3af" />
+            </TouchableOpacity>
+          </View>
+
+          <View className="flex-1 justify-center items-center bg-gray-100">
+            <Text className="text-red-500">No Results</Text>
+          </View>
+        </ScrollView>
       </View>
     );
   }

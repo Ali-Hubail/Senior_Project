@@ -21,6 +21,15 @@ export default function IdeaCard({
   onPressSeeMore,
 }: IdeaCardProps) {
   const majors = card.majors;
+
+  function majorColor(major: string): string {
+    if (major === "ME") {
+      return card.majorColor;
+    } else {
+      return "#979797"; // gray-100 color
+    }
+  }
+
   return (
     <View className="flex-row bg-white p-4 rounded-lg mb-6 shadow-md relative ml-2 mr-2">
       {/* Image */}
@@ -64,7 +73,7 @@ export default function IdeaCard({
           <View
             key={index}
             className="py-1 px-2 rounded ml-1"
-            style={{ backgroundColor: card.majorColor }}
+            style={{ backgroundColor: majorColor(major) }}
           >
             <Text className="text-white text-s">{major}</Text>
           </View>

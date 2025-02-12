@@ -37,7 +37,7 @@ const CapstoneScreen: React.FC = () => {
     data: apiData,
     isPending: isLoading,
     isError,
-  } = api.capstone.getAllIdeas.useQuery();
+  } = api.capstone.getAllIdeas.useQuery(true);
 
   // Handle the case where `apiData` might be undefined
   /**
@@ -45,17 +45,23 @@ const CapstoneScreen: React.FC = () => {
    * @param numberOfStudents - The number of students in the project.
    * @returns A string representing the color.
    */
-  const getStudentColor = (numberOfStudents: string): string => {
-    const parsedNumber = parseInt(numberOfStudents, 10); // Convert string to number
+  const getStudentColor = (memberIndex: string): string => {
+    const parsedIndex = parseInt(memberIndex, 10); // Convert string to number
 
-    if (parsedNumber === 1 || parsedNumber === 2) {
-      return "#C7EA46";
-    } else if (parsedNumber === 3 || parsedNumber === 4) {
-      return "#F2F273";
-    } else if (parsedNumber === 5 || parsedNumber === 6) {
-      return "#EF9A9A";
+    // Gradient from green to dark red
+    const colors = [
+      "#C7EA46", // Light Green (1/6)
+      "#A3D65C", // Greenish Yellow (2/6)
+      "#F2F273", // Yellow (3/6)
+      "#F2C573", // Orange (4/6)
+      "#EF9A9A", // Light Red (5/6)
+      "#B71C1C", // Dark Red (6/6)
+    ];
+
+    if (parsedIndex >= 1 && parsedIndex <= 6) {
+      return colors[parsedIndex - 1];
     }
-    return "transparent"; // Default color if no condition is met
+    return "transparent"; // Default color if out of range
   };
 
   const projects: IdeaCardProps[] =
@@ -167,18 +173,18 @@ const CapstoneScreen: React.FC = () => {
 
         {/* Remaining Project Cards */}
         {projects?.map((project, index) => {
-          if (project.seats !== "6/6") {
-            return (
-              <IdeaCard
-                key={index}
-                index={index}
-                card={project}
-                onPressSeeMore={() =>
-                  router.push(`/projectPage/${project.id}`)
-                }
-              />
-            );
-          }
+          return (
+            <IdeaCard
+              key={index}
+              index={index}
+              card={project}
+              onPressSeeMore={() =>
+                // router.push(`/projectPage/${project.id}`)
+                console.log(`Project ${index} clicked`)
+              }
+            />
+          );
+
           return null;
         })}
       </ScrollView>

@@ -1,16 +1,8 @@
-import { useState } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  ActivityIndicator,
-  Image,
-  TextInput,
-  TouchableOpacity,
-} from "react-native";
+import { useState, useEffect } from "react";
+import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { api } from "../../../../../../lib/trpc-client";
 import IdeaCard from "../(IdeaCard)";
-import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 
 interface Project {
@@ -33,36 +25,29 @@ interface IdeaCardProps {
 
 const getStudentColor = (memberIndex: string): string => {
   const parsedIndex = parseInt(memberIndex, 10);
-  const colors = [
-    "#C7EA46",
-    "#A3D65C",
-    "#F2F273",
-    "#F2C573",
-    "#EF9A9A",
-    "#B71C1C",
-  ];
-  return parsedIndex >= 1 && parsedIndex <= 6
-    ? colors[parsedIndex - 1]
-    : "transparent";
+  const colors = ["#C7EA46", "#A3D65C", "#F2F273", "#F2C573", "#EF9A9A", "#B71C1C"];
+  return parsedIndex >= 1 && parsedIndex <= 6 ? colors[parsedIndex - 1] : "transparent";
 };
 
 const SeeAllIdeas: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
 
-  const {
-    data: apiData,
-    isPending: isLoading,
-    isError,
-  } = submittedQuery.length >= 2
-    ? api.capstone.searchIdeas.useQuery({ title: submittedQuery })
-    : api.capstone.getAllIdeas.useQuery(false);
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (searchQuery.length >= 2) {
+        setDebouncedQuery(searchQuery);
+      } else if (searchQuery.length === 0) {
+        setDebouncedQuery("");
+      }
+    }, 1000);
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
 
-  const handleSearchSubmit = () => {
-    if (searchQuery.length >= 2) {
-      setSubmittedQuery(searchQuery);
-    }
-  };
+  const { data: apiData, isPending: isLoading, isError } =
+    debouncedQuery.length >= 2
+      ? api.capstone.searchIdeas.useQuery({ title: debouncedQuery })
+      : api.capstone.getAllIdeas.useQuery(false);
 
   const projects: IdeaCardProps[] =
     (apiData as Project[])?.map((project: Project) => ({
@@ -88,9 +73,7 @@ const SeeAllIdeas: React.FC = () => {
   if (isError) {
     return (
       <View className="flex-1 justify-center items-center bg-gray-100">
-        <Text className="text-red-500">
-          Failed to load projects. Please try again later.
-        </Text>
+        <Text className="text-red-500">Failed to load projects. Please try again later.</Text>
       </View>
     );
   }
@@ -106,9 +89,8 @@ const SeeAllIdeas: React.FC = () => {
             placeholderTextColor="#9ca3af"
             value={searchQuery}
             onChangeText={(text) => setSearchQuery(text)}
-            onSubmitEditing={handleSearchSubmit}
           />
-          <TouchableOpacity onPress={handleSearchSubmit}>
+          <TouchableOpacity>
             <Feather name="search" size={20} color="#9ca3af" />
           </TouchableOpacity>
         </View>

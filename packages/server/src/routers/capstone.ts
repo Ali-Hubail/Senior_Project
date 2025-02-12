@@ -65,25 +65,26 @@ export const capstoneRouter = {
 
     // search idea by its title
     searchIdeas: protectedProcedure
-    // receiving and object -z.object- , incase more fields are added in future
-    .input(z.object({ title: z.string().min(2).max(255) })) 
+    .input(z.object({ title: z.string().min(2).max(255) })) // Allows flexibility for future fields
     .query(async ({ ctx, input }) => {
-
-    // Query to search for ideas by title
+    // Query to search for ideas by title and count students
     const ideasArray = await ctx.db
         .select({
-            id: ideas.id,
-            title: ideas.title,
-            description: ideas.description,
+        id: ideas.id,
+        title: ideas.title,
+        description: ideas.description,
+        number_of_students: sql`COUNT(${ideaMembers.user_id})`.as("number_of_students"),
         })
         .from(ideas)
+        .leftJoin(ideaMembers, sql`${ideas.id} = ${ideaMembers.idea_id}`)
         .where(sql`${ideas.title} ILIKE ${`%${input.title}%`}`)
+        .groupBy(ideas.id)
         .orderBy(asc(ideas.title));
 
-        if(ideasArray.length === 0){
-            throw new Error('No ideas found');
-        }
-        return ideasArray;
+    if (ideasArray.length === 0) {
+        throw new Error("No ideas found");
+    }
+    return ideasArray;
     }),
 
     // get the members of an idea

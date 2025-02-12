@@ -53,7 +53,7 @@ export default function IdeaCard({
             className="py-2 px-3 rounded"
             style={{ backgroundColor: card.seatsColor }}
           >
-            <Text className="text-black text-s">{card.seats}</Text>
+            <Text className="text-white text-s">{card.seats}</Text>
           </View>
         </View>
 

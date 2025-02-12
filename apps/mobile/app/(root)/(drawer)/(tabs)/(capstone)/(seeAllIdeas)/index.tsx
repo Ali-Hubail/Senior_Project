@@ -11,6 +11,7 @@ import {
 import { api } from "../../../../../../lib/trpc-client";
 import IdeaCard from "../(IdeaCard)";
 import { Feather } from "@expo/vector-icons";
+import { router } from "expo-router";
 
 interface Project {
   id: string;
@@ -124,7 +125,7 @@ const SeeAllIdeas: React.FC = () => {
             key={index}
             index={index}
             card={project}
-            onPressSeeMore={(index) => console.log(`Project ${index} clicked`)}
+            onPressSeeMore={(index) => router.push(`/projectPage/${project.id}`)}
           />
         ))}
       </ScrollView>

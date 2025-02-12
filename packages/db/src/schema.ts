@@ -4,23 +4,14 @@ import {
   relations,
   sql,
 } from "drizzle-orm";
-import { varchar } from "drizzle-orm/mysql-core";
-import {
-  pgTable,
-  text,
-  timestamp,
-  boolean,
-  uuid,
-  integer,
-} from "drizzle-orm/pg-core";
-import { join } from "path";
-import { permission, title } from "process";
+import { pgTable, text, timestamp, boolean, integer } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull(),
+  major: text("major"),
   image: text("image"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
@@ -73,7 +64,7 @@ export const verifications = pgTable("verifications", {
 });
 
 export const chirps = pgTable("chirps", {
-  id: uuid("id")
+  id: text("id")
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
   chirp: text("chirp"),
@@ -94,169 +85,38 @@ export const chirpUserRelation = relations(chirps, ({ one }) => ({
     references: [users.id],
   }),
 }));
-// export const events = pgTable("events", {
-//   // Primary Key
-//   title: varchar("title", { length: 255 }), // Title of the event
-//   description: varchar("description", { length: 1024 }), // Description of the event
-//   eventDate: timestamp("event_date"), // Date and time of the event
-//   location: varchar("location", { length: 255 }), // Location of the event
-//   capacity: integer("capacity"), // Capacity of the event
-//   cancellationDeadline: timestamp("cancellation_deadline", {}), // Cancellation deadline
-// });
-export const events = pgTable("events", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  title: text("title", {}), // Title of the event
-  description: text("description", {}), // Description of the event
-  eventDate: timestamp("event_date"), // Date and time of the event
-  location: text("location", {}), // Location of the event
-  capacity: integer("capacity"), // Capacity of the event
-  cancellationDeadline: timestamp("cancellation_deadline", {}),
-});
 
 // Capstone related schemas
 
-export const ideas = pgTable("ideas", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  title: text("title").notNull(),
-  description: text("description").notNull(),
-  creatorId: text("creator_id")
-    .notNull()
-    .references(() => users.id), // Adjusted to `text`
+export const ideas = pgTable('ideas', {
+  id: text('id').primaryKey().default(sql`uuid_generate_v4()`),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  creatorId: text('creator_id').notNull().references(() => users.id), // Adjusted to `text`
 });
 
-export const ideaMembers = pgTable("idea_members", {
-  idea_id: uuid("idea_id")
-    .notNull()
-    .references(() => ideas.id),
-  user_id: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  role: text("role").notNull(),
+export const ideaMembers = pgTable('idea_members', {
+  idea_id: text('idea_id').notNull().references(() => ideas.id),
+  user_id: text('user_id').notNull().references(() => users.id),
+  role: text('role').notNull(),
 });
 
-export const ideaRequests = pgTable("idea_requests", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  user_id: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  idea_id: uuid("idea_id")
-    .notNull()
-    .references(() => ideas.id),
-  status: text("status").notNull(),
-  requested_at: timestamp("requested_at").notNull().defaultNow(),
+export const ideaRequests = pgTable('idea_requests', {
+  id: text('id').primaryKey().default(sql`uuid_generate_v4()`),
+  user_id: text('user_id').notNull().references(() => users.id),
+  idea_id: text('idea_id').notNull().references(() => ideas.id),
+  status: text('status').notNull(),
+  requested_at: timestamp('requested_at').notNull().defaultNow(),
 });
 
-export const capstoneMembershipRequest = pgTable(
-  "capstone_membership_requests",
-  {
-    id: uuid("id")
-      .primaryKey()
-      .default(sql`uuid_generate_v4()`),
-    user_id: text("user_id")
-      .notNull()
-      .references(() => users.id),
-    capstone_id: uuid("capstone_id")
-      .notNull()
-      .references(() => ideas.id),
-    status: text("status").notNull(),
-    requested_at: timestamp("requested_at").notNull().defaultNow(),
-  },
-);
-
-//Club Schema
-export const clubs = pgTable("clubs", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  name: text("name").notNull(),
-  description: text("description"),
-  image: text("image"),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-  presidentId: text("president_id")
-    .notNull()
-    .references(() => users.id),
+export const capstoneMembershipRequest = pgTable('capstone_membership_requests', {
+  id: text('id').primaryKey().default(sql`uuid_generate_v4()`),
+  user_id: text('user_id').notNull().references(() => users.id),
+  capstone_id: text('capstone_id').notNull().references(() => ideas.id),
+  status: text('status').notNull(),
+  requested_at: timestamp('requested_at').notNull().defaultNow(),
 });
 
-export const clubMembers = pgTable("club_members", {
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  role: text("role").notNull(),
-  joinedAt: timestamp("joined_at").notNull().defaultNow(),
-});
-
-export const clubPosts = pgTable("club_posts", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  title: text("title").notNull(),
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
-  creatorId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  content: text("content").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  image: text("image"),
-});
-
-export const membershipRequest = pgTable("membership_requests", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  status: text("status").notNull(),
-  requestedAt: timestamp("requested_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
-
-export const clubAdmins = pgTable("club_admins", {
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  role: text("role").notNull(),
-});
-
-export const departments = pgTable("departments", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  name: text("name").notNull(),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-});
-
-export const majors = pgTable("majors", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  name: text("name").notNull(),
-  departmentId: uuid("department_id")
-    .notNull()
-    .references(() => departments.id),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-});
 
 export type Session = InferSelectModel<typeof sessions>;
 export type User = InferSelectModel<typeof users>;
@@ -268,6 +128,4 @@ export type WriteChirp = InferInsertModel<typeof chirps>;
 export type Idea = InferSelectModel<typeof ideas>;
 export type IdeaMember = InferSelectModel<typeof ideaMembers>;
 export type IdeaRequest = InferSelectModel<typeof ideaRequests>;
-export type CapstoneMembershipRequest = InferSelectModel<
-  typeof capstoneMembershipRequest
->;
+export type CapstoneMembershipRequest = InferSelectModel<typeof capstoneMembershipRequest>;

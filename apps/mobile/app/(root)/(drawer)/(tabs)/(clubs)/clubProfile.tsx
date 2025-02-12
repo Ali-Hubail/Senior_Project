@@ -15,11 +15,23 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { api } from "@/lib/trpc-client";
+import { useLocalSearchParams } from "expo-router";
 
 const { width } = Dimensions.get("window");
 
 const ClubProfile = () => {
   const [activeTab, setActiveTab] = useState("team");
+  const { clubID } = useLocalSearchParams(); // Extracting clubID from params
+  const validClubID = Array.isArray(clubID) ? clubID[0] : clubID;
+
+  const {
+    data: clubInfo,
+    isPending: clubsPending,
+    isError: clubsError,
+    error,
+  } = api.clubs.getClubDetails.useQuery({
+    clubID: validClubID,
+  });
 
   // const clubInfo = {
   //   name: "Mental and E-Sports Club",
@@ -83,15 +95,6 @@ const ClubProfile = () => {
   //     },
   //   ],
   // };
-
-  const {
-    data: clubInfo,
-    isPending: clubsPending,
-    isError: clubsError,
-    error,
-  } = api.clubs.getClubDetails.useQuery({
-    clubID: "78171ea0-3300-435f-b5c5-f283e25a2d83",
-  });
 
   type ClubInfo = {
     id: string;

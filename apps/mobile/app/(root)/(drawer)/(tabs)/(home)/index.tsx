@@ -35,7 +35,7 @@ const HomeScreen = () => {
     data: events,
     isPending: eventsPending,
     isError: eventsError,
-  } = api.events.getAllEvents.useQuery();
+  } = api.clubs.getAllEvents.useQuery();
 
   // if (!session) return <Redirect href="/(auth)/sign-in" />;
   // if (isPending) return <ActivityIndicator size="large" color="blue" />;
@@ -97,11 +97,12 @@ const HomeScreen = () => {
             <Text className="text-green-700">See All</Text>
           </TouchableOpacity>
         </View>
-        <View>
-          {events?.map((item) => (
-            <EventCard key={item.id} event={{ Event: item }} />
-          ))}
-        </View>
+        <FlatList
+          data={events}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <EventCard event={{ Event: item }} />}
+          contentContainerStyle={{ paddingBottom: 20 }} // Optional padding for spacing
+        />
       </View>
     </>
   );

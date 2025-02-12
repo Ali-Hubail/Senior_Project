@@ -1,0 +1,29 @@
+import { View, Text } from "react-native";
+import MemberCard from "../memberCard"; 
+import { Member } from "../types";
+
+const TOTAL_CARDS = 6; // Always show 6 cards
+
+export default function MemberGrid({ members }: { members: Member[] }) {
+    const filledMembers = [...members];
+
+    while (filledMembers.length < TOTAL_CARDS) {
+        filledMembers.push({ id: `empty-${filledMembers.length}`, name: "Remain...", role: "" });
+    }
+
+    return (
+        <View className="flex-row flex-wrap justify-center px-4">
+            {filledMembers.map((member, index) => (
+                <View key={member.id} className="w-1/3 p-2">
+                    {member.name !== "Remain..." ? (
+                        <MemberCard member={member} />
+                    ) : (
+                        <View className="bg-white shadow-lg rounded-xl items-center justify-center p-4 h-64 w-full">
+                            <Text className="text-lg font-bold text-black">Remain...</Text>
+                        </View>
+                    )}
+                </View>
+            ))}
+        </View>
+    );
+}

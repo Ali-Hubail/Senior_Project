@@ -7,9 +7,13 @@ import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest, users } fr
 
 // Zod schema for request validation
 const ideaSchema = z.object({
-    title: z.string().max(255, 'Title must not exceed 255 characters'),
-    description: z.string().max(1024, 'Description must not exceed 1024 characters'),
-    creatorId: z.number().int().positive('Creator ID must be a positive integer'),
+    title: z.string().min(5).max(100, 'Title must not exceed 100 characters'),
+    description: z.string().min(25, 'Description must be at least 25 characters long'),
+
+    //TODO: Add image URL validation once the upload service is available
+    // image: z.string().url().optional(),
+    
+    creatorId: z.string(),
 });
 
 type idea = z.infer<typeof ideaSchema>;
@@ -111,4 +115,83 @@ export const capstoneRouter = {
     return members;
     }),
 
+
+    // create a new idea
+    postIdea: protectedProcedure
+    .input(z.object({ idea: ideaSchema }))
+    .mutation(async ({ ctx, input }) => {
+
+        // ! retrieving the id from the session is better, make sure replace the id taken from the input
+        // ! You are using the one from the input since it makes testing easier
+        
+        // const userId = ctx.session.user.id;
+
+        // Run the prerequisite checks
+        await checkUserHasMajor(ctx, input.idea.creatorId);
+        await checkUserIsNotInAnotherTeam(ctx, input.idea.creatorId);
+
+        // Insert the new idea into the database
+        const [newIdea] = await ctx.db.insert(ideas).values({
+            title: input.idea.title,
+            description: input.idea.description,
+            creatorId: input.idea.creatorId,
+        }).returning({ id: ideas.id }); // Get the inserted idea's ID
+
+        if (!newIdea) {
+            throw new Error("Something went wrong, failed to create idea.");
+        }
+
+        // Use the helper method to add the creator as "Admin" in the {idea_members} table
+        await addUserToIdea(ctx, newIdea.id, input.idea.creatorId, "Admin");
+
+        return { message: "Idea created successfully!", ideaId: newIdea.id };
+    }),
+
+
+
 } satisfies TRPCRouterRecord;
+
+
+
+/** 
+ * *Section for Helper Methods
+*/
+
+// Checks if a user has completed their profile by selecting a major
+const checkUserHasMajor = async (ctx: any, userId: string) => {
+    const user = await ctx.db
+        .select({ major: users.major })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1)
+        .execute();
+
+    if (!user.length || !user[0].major) {
+        throw new Error("You must complete your profile and select a major before posting an idea.");
+    }
+};
+
+// Checks if a user is already in another idea team or has posted an idea
+const checkUserIsNotInAnotherTeam = async (ctx: any, userId: string) => {
+    const memberCheck = await ctx.db
+        .select({ count: sql`COUNT(*)`.as("count") })
+        .from(ideaMembers)
+        .where(sql`${ideaMembers.user_id} = ${userId}`)
+        .execute();
+
+    if ((memberCheck[0] as { count: number }).count > 0) {
+        throw new Error("You cannot post an idea if you did already, or while being a member of another team.");
+    }
+};
+
+// Adds a user to an idea with the specified role in the {idea_members} table
+async function addUserToIdea(ctx: any, ideaId: string, userId: string, role: "Admin" | "Participant") {
+    await ctx.db
+    .insert(ideaMembers)
+    .values({
+        idea_id: ideaId,
+        user_id: userId,
+        role: role,
+    })
+    .execute();
+}

@@ -21,6 +21,7 @@ type idea = z.infer<typeof ideaSchema>;
 
 export const capstoneRouter = {
 
+    // * GET endpoints
 
     // get all ideas for the landing page cards
     getAllIdeas: protectedProcedure
@@ -115,6 +116,26 @@ export const capstoneRouter = {
     return members;
     }),
 
+    getUserStatus: protectedProcedure
+    .input(z.string())
+    .query(async ({ ctx, input }) => {
+        
+        // ! retrieving the id from the session is better, make sure replace the id taken from the input
+        // const userId = ctx.session.user.id;
+        
+        try {
+            await checkUserHasMajor(ctx, input);
+            await checkUserIsNotInAnotherTeam(ctx, input);
+            await checkUserHasPostedIdea(ctx, input);
+
+            return { status: "new_user" };
+        } catch (error: any) {
+            return { status: "error", message: error.message };
+        }
+    }),
+
+
+    // * POST endpoints
 
     // create a new idea
     postIdea: protectedProcedure
@@ -128,6 +149,7 @@ export const capstoneRouter = {
 
         // Run the prerequisite checks
         await checkUserHasMajor(ctx, input.idea.creatorId);
+        await checkUserHasPostedIdea(ctx, input.idea.creatorId);
         await checkUserIsNotInAnotherTeam(ctx, input.idea.creatorId);
 
         // Insert the new idea into the database
@@ -167,8 +189,9 @@ const checkUserHasMajor = async (ctx: any, userId: string) => {
         .execute();
 
     if (!user.length || !user[0].major) {
-        throw new Error("You must complete your profile and select a major before posting an idea.");
+        return { status: "incomplete_profile" }; 
     }
+    return null;
 };
 
 // Checks if a user is already in another idea team or has posted an idea
@@ -176,13 +199,30 @@ const checkUserIsNotInAnotherTeam = async (ctx: any, userId: string) => {
     const memberCheck = await ctx.db
         .select({ count: sql`COUNT(*)`.as("count") })
         .from(ideaMembers)
-        .where(sql`${ideaMembers.user_id} = ${userId}`)
+        .where(sql`${ideaMembers.user_id} = ${userId} AND ${ideaMembers.role} = 'Participant'`)
         .execute();
 
     if ((memberCheck[0] as { count: number }).count > 0) {
-        throw new Error("You cannot post an idea if you did already, or while being a member of another team.");
+        return { status: "team_member" }; 
     }
+    return null;
 };
+
+// Check if the user has already posted an idea
+const checkUserHasPostedIdea = async (ctx: any, userId: string) => {
+    const userIdea = await ctx.db
+        .select({ ideaId: ideas.id })
+        .from(ideas)
+        .where(eq(ideas.creatorId, userId))
+        .limit(1)
+        .execute();
+
+    if (userIdea.length > 0) {
+        return { status: "idea_owner" }; 
+    }
+    return null;
+};
+
 
 // Adds a user to an idea with the specified role in the {idea_members} table
 async function addUserToIdea(ctx: any, ideaId: string, userId: string, role: "Admin" | "Participant") {
@@ -194,4 +234,4 @@ async function addUserToIdea(ctx: any, ideaId: string, userId: string, role: "Ad
         role: role,
     })
     .execute();
-}
+};

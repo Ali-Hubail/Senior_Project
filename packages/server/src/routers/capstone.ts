@@ -118,19 +118,25 @@ export const capstoneRouter = {
 
     getUserStatus: protectedProcedure
     .input(z.string())
-    .query(async ({ ctx, input }) => {
+    .query(async ({ ctx, input }) => { // the input is the user id
         
         // ! retrieving the id from the session is better, make sure replace the id taken from the input
         // const userId = ctx.session.user.id;
         
         try {
-            await checkUserHasMajor(ctx, input);
-            await checkUserIsNotInAnotherTeam(ctx, input);
-            await checkUserHasPostedIdea(ctx, input);
+            const profileStatus = await checkUserHasMajor(ctx, input);
+            if (profileStatus) return profileStatus;
 
-            return { status: "new_user" };
+            const teamStatus = await checkUserIsNotInAnotherTeam(ctx, input);
+            if (teamStatus) return teamStatus;
+
+            const ideaStatus = await checkUserHasPostedIdea(ctx, input);
+            if (ideaStatus) return ideaStatus;
+
+            return { status: "new_user" }; 
+
         } catch (error: any) {
-            return { status: "error", message: error.message };
+            return { status: "error", message: "An unexpected error occurred." }; 
         }
     }),
 
@@ -146,27 +152,33 @@ export const capstoneRouter = {
         // ! You are using the one from the input since it makes testing easier
         
         // const userId = ctx.session.user.id;
+        const userId = input.idea.creatorId;
 
         // Run the prerequisite checks
-        await checkUserHasMajor(ctx, input.idea.creatorId);
-        await checkUserHasPostedIdea(ctx, input.idea.creatorId);
-        await checkUserIsNotInAnotherTeam(ctx, input.idea.creatorId);
+        const profileStatus = await checkUserHasMajor(ctx, userId);
+        if (profileStatus) return profileStatus;
+
+        const ideaStatus = await checkUserHasPostedIdea(ctx, userId);
+        if (ideaStatus) return ideaStatus;
+
+        const teamStatus = await checkUserIsNotInAnotherTeam(ctx, userId);
+        if (teamStatus) return teamStatus;
 
         // Insert the new idea into the database
         const [newIdea] = await ctx.db.insert(ideas).values({
             title: input.idea.title,
             description: input.idea.description,
-            creatorId: input.idea.creatorId,
+            creatorId: userId,
         }).returning({ id: ideas.id }); // Get the inserted idea's ID
 
         if (!newIdea) {
-            throw new Error("Something went wrong, failed to create idea.");
+            throw new Error("Something went wrong, failed to create idea."); 
         }
 
         // Use the helper method to add the creator as "Admin" in the {idea_members} table
-        await addUserToIdea(ctx, newIdea.id, input.idea.creatorId, "Admin");
+        await addUserToIdea(ctx, newIdea.id, userId, "Admin");
 
-        return { message: "Idea created successfully!", ideaId: newIdea.id };
+        return { status: "success", message: "Idea created successfully!", ideaId: newIdea.id }; // ✅ Success response
     }),
 
 

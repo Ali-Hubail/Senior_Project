@@ -15,8 +15,25 @@ const ideaSchema = z.object({
     
     creatorId: z.string(),
 });
+// Majors and Departments included in the capstone program
+const CAPSTONE_DEPARTMENTS = {
+    "COE": "Computer Engineering",
+    "CS": "Information & Computer Science",
+    "ISE": "Industrial and Systems Engineering",
+    "CHEM": "Chemical Engineering",
+    "AE": "Aerospace Engineering",
+    "EE": "Electrical Engineering",
+    "CE": "Civil & Environment Engineering",
+    "ME": "Mechanical Engineering",
+    "CIE": "Control & Instrumentation Engineering",
+    "MSE": "Material Sciences and Engineering",
+    "ARE": "Arch. Engg & Construction Mgt",
+    "BIOE": "Bioengineering", 
 
-type idea = z.infer<typeof ideaSchema>;
+    // Add more majors-departments as needed
+};
+
+// type idea = z.infer<typeof ideaSchema>;
 
 
 export const capstoneRouter = {
@@ -127,6 +144,9 @@ export const capstoneRouter = {
             const profileStatus = await checkUserHasMajor(ctx, input);
             if (profileStatus) return profileStatus;
 
+            const eligibilityStatus = await checkUserEligibility(ctx, input);
+            if (eligibilityStatus) return eligibilityStatus;
+
             const teamStatus = await checkUserIsNotInAnotherTeam(ctx, input);
             if (teamStatus) return teamStatus;
 
@@ -138,6 +158,27 @@ export const capstoneRouter = {
         } catch (error: any) {
             return { status: "error", message: "An unexpected error occurred." }; 
         }
+    }),
+
+    requestToJoinTeam: protectedProcedure
+    .input(z.object({ideaId: z.string(), userId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+
+        // ! retrieving the id from the session is better, make sure replace the id taken from the input
+        // const userId = ctx.session.user.id;
+
+        // Run the prerequisite checks
+        const profileStatus = await checkUserHasMajor(ctx, input.userId);
+        if (profileStatus) return profileStatus;
+
+        const eligibilityStatus = await checkUserEligibility(ctx, input.userId);
+        if (eligibilityStatus) return eligibilityStatus;
+
+        const ideaStatus = await checkUserHasPostedIdea(ctx, input.userId);
+        if (ideaStatus) return ideaStatus;
+
+        const teamStatus = await checkUserIsNotInAnotherTeam(ctx, input.userId);
+        if (teamStatus) return teamStatus;
     }),
 
 
@@ -157,6 +198,9 @@ export const capstoneRouter = {
         // Run the prerequisite checks
         const profileStatus = await checkUserHasMajor(ctx, userId);
         if (profileStatus) return profileStatus;
+
+        const eligibilityStatus = await checkUserEligibility(ctx, userId);
+        if (eligibilityStatus) return eligibilityStatus;
 
         const ideaStatus = await checkUserHasPostedIdea(ctx, userId);
         if (ideaStatus) return ideaStatus;
@@ -235,6 +279,22 @@ const checkUserHasPostedIdea = async (ctx: any, userId: string) => {
     return null;
 };
 
+
+// Check if the user's major is in the capstone program
+const checkUserEligibility = async (ctx: any, userId: string) => {
+    const user = await ctx.db
+        .select({ major: users.major })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1)
+        .execute() as { major: keyof typeof CAPSTONE_DEPARTMENTS }[];
+
+    if (!CAPSTONE_DEPARTMENTS[user[0].major]) {
+        return { status: "not_in_capstone_program" };
+    }
+
+    return null;
+};
 
 // Adds a user to an idea with the specified role in the {idea_members} table
 async function addUserToIdea(ctx: any, ideaId: string, userId: string, role: "Admin" | "Participant") {

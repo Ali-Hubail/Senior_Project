@@ -1,8 +1,8 @@
 import { TRPCRouterRecord } from '@trpc/server';
 import { protectedProcedure } from '../trpc';
 import { z } from 'zod';
-import { sql, asc, eq } from 'drizzle-orm';
-import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest, users } from '../../../db/src/schema'; // Import the ideas schema
+import { sql, asc, eq, and } from 'drizzle-orm';
+import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest, users, majors, departments } from '../../../db/src/schema'; // Import the ideas schema
 
 
 // Zod schema for request validation
@@ -20,7 +20,7 @@ const CAPSTONE_DEPARTMENTS = {
     "COE": "Computer Engineering",
     "CS": "Information & Computer Science",
     "ISE": "Industrial and Systems Engineering",
-    "CHEM": "Chemical Engineering",
+    "CHE": "Chemical Engineering",
     "AE": "Aerospace Engineering",
     "EE": "Electrical Engineering",
     "CE": "Civil & Environment Engineering",
@@ -31,6 +31,14 @@ const CAPSTONE_DEPARTMENTS = {
     "BIOE": "Bioengineering", 
 
     // Add more majors-departments as needed
+};
+
+// Mapping certain majors to be treated as the same department
+const DEPARTMENT_GROUPS: Record<string, string> = {
+    "COE": "CS_DEPARTMENT",
+    "CS": "CS_DEPARTMENT",
+    "ISE": "ISE_DEPARTMENT",
+    // Add more grouped majors as needed
 };
 
 // type idea = z.infer<typeof ideaSchema>;
@@ -145,7 +153,7 @@ export const capstoneRouter = {
             if (profileStatus) return profileStatus;
 
             const eligibilityStatus = await checkUserEligibility(ctx, input);
-            if (eligibilityStatus) return eligibilityStatus;
+            if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
 
             const teamStatus = await checkUserIsNotInAnotherTeam(ctx, input);
             if (teamStatus) return teamStatus;
@@ -158,27 +166,6 @@ export const capstoneRouter = {
         } catch (error: any) {
             return { status: "error", message: "An unexpected error occurred." }; 
         }
-    }),
-
-    requestToJoinTeam: protectedProcedure
-    .input(z.object({ideaId: z.string(), userId: z.string()}))
-    .mutation(async ({ ctx, input }) => {
-
-        // ! retrieving the id from the session is better, make sure replace the id taken from the input
-        // const userId = ctx.session.user.id;
-
-        // Run the prerequisite checks
-        const profileStatus = await checkUserHasMajor(ctx, input.userId);
-        if (profileStatus) return profileStatus;
-
-        const eligibilityStatus = await checkUserEligibility(ctx, input.userId);
-        if (eligibilityStatus) return eligibilityStatus;
-
-        const ideaStatus = await checkUserHasPostedIdea(ctx, input.userId);
-        if (ideaStatus) return ideaStatus;
-
-        const teamStatus = await checkUserIsNotInAnotherTeam(ctx, input.userId);
-        if (teamStatus) return teamStatus;
     }),
 
 
@@ -200,7 +187,7 @@ export const capstoneRouter = {
         if (profileStatus) return profileStatus;
 
         const eligibilityStatus = await checkUserEligibility(ctx, userId);
-        if (eligibilityStatus) return eligibilityStatus;
+        if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
 
         const ideaStatus = await checkUserHasPostedIdea(ctx, userId);
         if (ideaStatus) return ideaStatus;
@@ -225,6 +212,43 @@ export const capstoneRouter = {
         return { status: "success", message: "Idea created successfully!", ideaId: newIdea.id }; // ✅ Success response
     }),
 
+
+    requestToJoinTeam: protectedProcedure
+    .input(z.object({ideaId: z.string(), userId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+
+        // ! retrieving the id from the session is better, make sure replace the id taken from the input
+        // const userId = ctx.session.user.id;
+
+        // Run the prerequisite checks
+        const profileStatus = await checkUserHasMajor(ctx, input.userId);
+        if (profileStatus) return profileStatus;
+
+        const eligibilityStatus = await checkUserEligibility(ctx, input.userId);
+        if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
+
+        const ideaStatus = await checkUserHasPostedIdea(ctx, input.userId);
+        if (ideaStatus) return ideaStatus;
+
+        const teamStatus = await checkUserIsNotInAnotherTeam(ctx, input.userId);
+        if (teamStatus) return teamStatus;
+
+        const teamCheck = await checkTeamComposition(ctx, input.ideaId, eligibilityStatus.major!);
+        if (teamCheck.status !== "valid_request") return teamCheck;
+
+        const existingRequestStatus = await checkExistingRequest(ctx, input.userId, input.ideaId);
+        if (existingRequestStatus) return existingRequestStatus;
+
+        // Insert request into the database
+        await ctx.db.insert(capstoneMembershipRequest).values({
+            user_id: input.userId,
+            capstone_id: input.ideaId,
+            status: "pending",
+            // requested_at: new Date(),
+        }).execute();
+
+        return { status: "request_successful" };
+    }),
 
 
 } satisfies TRPCRouterRecord;
@@ -267,13 +291,12 @@ const checkUserIsNotInAnotherTeam = async (ctx: any, userId: string) => {
 // Check if the user has already posted an idea
 const checkUserHasPostedIdea = async (ctx: any, userId: string) => {
     const userIdea = await ctx.db
-        .select({ ideaId: ideas.id })
-        .from(ideas)
-        .where(eq(ideas.creatorId, userId))
-        .limit(1)
-        .execute();
+    .select({ count: sql`COUNT(*)`.as("count") })
+    .from(ideaMembers)
+    .where(sql`${ideaMembers.user_id} = ${userId} AND ${ideaMembers.role} = 'Admin'`)
+    .execute();
 
-    if (userIdea.length > 0) {
+    if ( (userIdea[0] as { count: number }).count > 0) {
         return { status: "idea_owner" }; 
     }
     return null;
@@ -287,13 +310,68 @@ const checkUserEligibility = async (ctx: any, userId: string) => {
         .from(users)
         .where(eq(users.id, userId))
         .limit(1)
-        .execute() as { major: keyof typeof CAPSTONE_DEPARTMENTS }[];
+
+        // this line is referencing the object containing the list of majors that are in the capstone program
+        .execute() as { major: keyof typeof CAPSTONE_DEPARTMENTS }[]; 
 
     if (!CAPSTONE_DEPARTMENTS[user[0].major]) {
         return { status: "not_in_capstone_program" };
     }
 
-    return null;
+    return { status: "valid_user", major: user[0].major};
+};
+
+
+// Helper method to check team composition constraints
+const checkTeamComposition = async (ctx: any, ideaId: string, userMajor: string) => {
+    const teamMembers = await ctx.db
+        .select({ major: majors.name })
+        .from(ideaMembers)
+        .innerJoin(users, eq(users.id, ideaMembers.user_id))
+        .innerJoin(majors, eq(users.major, majors.name))
+        .innerJoin(departments, eq(majors.departmentId, departments.id))
+        .where(eq(ideaMembers.idea_id, ideaId))
+        .execute();
+    
+    if (teamMembers.length >= 6) {
+        return { status: "team_full" };
+    }
+    
+    // const departmentCounts: Record<string, number> = {};
+    // teamMembers.forEach((member: { major: string }) => {
+    //     departmentCounts[member.major] = (departmentCounts[member.major] || 0) + 1;
+    // });
+    const departmentCounts: Record<string, number> = {};
+
+    teamMembers.forEach((member: { major: string }) => {
+        const departmentKey = DEPARTMENT_GROUPS[member.major] || member.major;
+        departmentCounts[departmentKey] = (departmentCounts[departmentKey] || 0) + 1;
+    });
+    
+    const userDepartmentKey = DEPARTMENT_GROUPS[userMajor] || userMajor;
+    if ((departmentCounts[userDepartmentKey] || 0) >= 2) {
+        return { status: `department_limit_reached` };
+    }
+    
+    const uniqueDepartments: Set<string> = new Set(Object.keys(departmentCounts));
+    uniqueDepartments.add(userDepartmentKey);
+    
+    if (uniqueDepartments.size < 3) {
+        return { status: "insufficient_departments" };
+    }
+
+    return { status: "valid_request" };
+};
+
+// Helper method to check if a user has already requested to join a specific team
+const checkExistingRequest = async (ctx: any, userId: string, ideaId: string) => {
+    const existingRequest = await ctx.db
+        .select({ count: sql`COUNT(*)`.as("count") })
+        .from(capstoneMembershipRequest)
+        .where(sql`${capstoneMembershipRequest.user_id} = ${userId} AND ${capstoneMembershipRequest.capstone_id} = ${ideaId}`)
+        .execute();
+
+    return (existingRequest[0] as { count: number }).count > 0 ? { status: "already_requested" } : null;
 };
 
 // Adds a user to an idea with the specified role in the {idea_members} table

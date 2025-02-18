@@ -46,6 +46,7 @@ export default function IdeaPage() {
                 id: memmber.id,
                 name: memmber.name,
                 role: memmber.role,
+                major: memmber.major,
             })
     )!;
 

@@ -8,7 +8,7 @@ export default function MemberGrid({ members }: { members: Member[] }) {
     const filledMembers = [...members];
 
     while (filledMembers.length < TOTAL_CARDS) {
-        filledMembers.push({ id: `empty-${filledMembers.length}`, name: "Remain...", role: "" });
+        filledMembers.push({ id: `empty-${filledMembers.length}`, name: "Remain...", role: "", major: "" });
     }
 
     return (

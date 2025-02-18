@@ -1,0 +1,1 @@
+DROP TABLE "Attendees" CASCADE;

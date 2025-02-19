@@ -123,7 +123,6 @@ CREATE TABLE IF NOT EXISTS "membership_requests" (
 	"id" uuid PRIMARY KEY DEFAULT uuid_generate_v4() NOT NULL,
 	"club_id" uuid NOT NULL,
 	"user_id" text NOT NULL,
-	"status" text NOT NULL,
 	"requested_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );

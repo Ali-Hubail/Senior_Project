@@ -245,21 +245,30 @@ export const clubPosts = pgTable("club_posts", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   image: text("image"),
 });
-
-export const membershipRequest = pgTable("membership_requests", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  status: text("status").notNull(),
-  requestedAt: timestamp("requested_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+export const membershipStatusEnum = pgEnum("status", [
+  "Accepted",
+  "Rejected",
+  "Pending",
+  "Cancelled",
+]);
+export const membershipRequest = pgTable(
+  "membership_requests",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    clubId: uuid("club_id")
+      .notNull()
+      .references(() => clubs.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: membershipStatusEnum("status").default("Pending"),
+    requestedAt: timestamp("requested_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("membershipRequestId").on(t.clubId, t.userId)],
+);
 
 export const clubAdmins = pgTable("club_admins", {
   clubId: uuid("club_id")

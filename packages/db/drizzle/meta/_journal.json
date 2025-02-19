@@ -22,6 +22,20 @@
       "when": 1739926835028,
       "tag": "0002_dazzling_microchip",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1739933749135,
+      "tag": "0003_living_warlock",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1739934733456,
+      "tag": "0004_shocking_living_mummy",
+      "breakpoints": true
     }
   ]
 }

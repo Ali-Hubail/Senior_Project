@@ -197,12 +197,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
         "requested_at": {
           "name": "requested_at",
           "type": "timestamp",

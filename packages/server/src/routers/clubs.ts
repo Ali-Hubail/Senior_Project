@@ -7,6 +7,7 @@ import {
   clubMembers,
   clubs,
   events,
+  membershipRequest,
   users,
 } from "@repo/db/schema";
 import { z } from "zod";
@@ -112,6 +113,49 @@ export const clubsRouter = {
           and(
             eq(attendances.eventId, input.eventID),
             eq(attendances.userId, input.userID),
+          ),
+        )
+        .returning();
+      return updatedAttendance;
+    }),
+  joinClub: protectedProcedure
+    .input(z.object({ clubID: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to join an event");
+      }
+
+      const inserteMembershipRequest = await ctx.db
+        .insert(membershipRequest)
+        .values({
+          clubId: input.clubID,
+          userId: ctx.session.user.id,
+        })
+        .onConflictDoNothing({
+          target: [membershipRequest.clubId, membershipRequest.userId],
+        })
+        .returning();
+      return inserteMembershipRequest;
+    }),
+  updateJoinClubStatus: protectedProcedure
+    .input(
+      z.object({
+        clubID: z.string(),
+        status: z.enum(getValues(AttendeeStatus)),
+        userID: z.string(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to join an event");
+      }
+      const updatedAttendance = await ctx.db
+        .update(membershipRequest)
+        .set({ status: input.status })
+        .where(
+          and(
+            eq(membershipRequest.clubId, input.clubID),
+            eq(membershipRequest.userId, input.userID),
           ),
         )
         .returning();

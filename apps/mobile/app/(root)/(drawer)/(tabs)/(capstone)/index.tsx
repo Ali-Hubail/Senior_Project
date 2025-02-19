@@ -10,6 +10,7 @@ import {
 import { useRouter } from "expo-router";
 import { api } from "../../../../../lib/trpc-client"; // Adjust the path as needed
 import IdeaCard from "./(IdeaCard)";
+import TopSection from "./topSection";
 
 interface Project {
   id: string;
@@ -139,27 +140,8 @@ const CapstoneScreen: React.FC = () => {
 
       {/* Content */}
       <ScrollView>
-        {/* Featured Project */}
-        <View className="bg-white p-4 rounded-lg mb-5 shadow-md ml-2 mr-2">
-          <Image
-            source={require("@/assets/images/valorant_promo.png")}
-            className="w-full h-fill rounded-lg mb-3"
-          />
-          <Text className="text-lg font-bold mb-2">
-            Smart Air Purification System
-          </Text>
-          <Text className="text-sm text-gray-600 mb-3">
-            This project creates a smart air purification system for homes and
-            offices. Using advanced sensors, it monitors air pollution levels
-            like PM2.5 and CO2, activating HEPA filters for cleaner air.
-          </Text>
-          <TouchableOpacity
-            onPress={() => console.log(apiData)}
-            className={`bg-[#34A853] py-2 px-4 rounded-lg`}
-          >
-            <Text className="text-white text-center">See the details</Text>
-          </TouchableOpacity>
-        </View>
+        {/* Top Section */}
+        <TopSection />
 
         {/* Remaining Members Section */}
         <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">

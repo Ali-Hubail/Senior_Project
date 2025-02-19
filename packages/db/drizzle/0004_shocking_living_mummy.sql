@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "membershipRequestId" ON "membership_requests" USING btree ("club_id","user_id");

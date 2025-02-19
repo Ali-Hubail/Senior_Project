@@ -4,6 +4,7 @@ import { demo } from "./routers/demo";
 import { clubsRouter } from "./routers/clubs";
 import { createTRPCRouter } from "./trpc";
 import { capstoneRouter } from "./routers/capstone";
+import { eventsRouter } from "./routers/events";
 
 export const appRouter = createTRPCRouter({
   demo: demo,
@@ -12,6 +13,7 @@ export const appRouter = createTRPCRouter({
   clubs: clubsRouter,
 
   capstone: capstoneRouter,
+  events: eventsRouter,
 });
 
 // export type definition of API

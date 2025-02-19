@@ -1,6 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { View, TouchableOpacity, Text, Image } from "react-native";
+import { View, TouchableOpacity, Text, Image, Alert } from "react-native";
 import JoinButton from "./JoinButton";
+import { api } from "@/lib/trpc-client";
+import { useState } from "react";
+import { set } from "react-hook-form";
 
 // Define the event type for reference (optional)
 export type Event = {
@@ -20,11 +23,25 @@ type EventCardProps = {
 
 const EventCard = ({ event }: EventCardProps) => {
   // Destructure the inner "Event" object which holds the actual event data.
+  const [isPending, setIsPending] = useState(false);
   const evt = event.Event;
 
   // Format the event date (assumes evt.eventDate is a valid date string)
   const formattedDate = new Date(evt.eventDate).toLocaleDateString();
-
+  const { mutate } = api.events.joinEvent.useMutation({
+    onSuccess: () => {
+      setIsPending(false);
+      Alert.alert("Success", "You have successfully joined the event");
+    },
+    onMutate: () => {
+      setIsPending(true);
+    },
+    onError: (error) => {
+      console.error(error);
+      setIsPending(false);
+      Alert.alert("Error", error.message);
+    },
+  });
   return (
     <View className="flex-row items-center border border-blue-300 rounded-2xl mx-4 my-2 bg-white p-4">
       {/* Event Image */}
@@ -50,7 +67,12 @@ const EventCard = ({ event }: EventCardProps) => {
           </View>
         </View>
         {/* Register Button */}
-        <JoinButton onPress={() => console.log("Joining event", evt.id)} />
+
+        <JoinButton
+          onPress={() => mutate({ eventID: evt.id })}
+          isLoading={isPending}
+          text={"Join Event"}
+        />
       </View>
     </View>
   );

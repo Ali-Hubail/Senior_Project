@@ -1,3 +1,4 @@
+import { create } from "domain";
 import {
   InferInsertModel,
   InferSelectModel,
@@ -13,6 +14,7 @@ import {
   integer,
   primaryKey,
   uniqueIndex,
+  pgEnum,
 } from "drizzle-orm/pg-core";
 import { join } from "path";
 import { permission, title } from "process";
@@ -122,25 +124,39 @@ export const events = pgTable("events", {
 
 // Capstone related schemas
 
-export const ideas = pgTable('ideas', {
-  id: text('id').primaryKey().default(sql`uuid_generate_v4()`),
-  title: text('title').notNull(),
-  description: text('description').notNull(),
-  creatorId: text('creator_id').notNull().references(() => users.id), // Adjusted to `text`
+export const ideas = pgTable("ideas", {
+  id: text("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  creatorId: text("creator_id")
+    .notNull()
+    .references(() => users.id), // Adjusted to `text`
 });
 
-export const ideaMembers = pgTable('idea_members', {
-  idea_id: text('idea_id').notNull().references(() => ideas.id),
-  user_id: text('user_id').notNull().references(() => users.id),
-  role: text('role').notNull(),
+export const ideaMembers = pgTable("idea_members", {
+  idea_id: text("idea_id")
+    .notNull()
+    .references(() => ideas.id),
+  user_id: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  role: text("role").notNull(),
 });
 
-export const ideaRequests = pgTable('idea_requests', {
-  id: text('id').primaryKey().default(sql`uuid_generate_v4()`),
-  user_id: text('user_id').notNull().references(() => users.id),
-  idea_id: text('idea_id').notNull().references(() => ideas.id),
-  status: text('status').notNull(),
-  requested_at: timestamp('requested_at').notNull().defaultNow(),
+export const ideaRequests = pgTable("idea_requests", {
+  id: text("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  user_id: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  idea_id: text("idea_id")
+    .notNull()
+    .references(() => ideas.id),
+  status: text("status").notNull(),
+  requested_at: timestamp("requested_at").notNull().defaultNow(),
 });
 
 export const capstoneMembershipRequest = pgTable(
@@ -229,21 +245,30 @@ export const clubPosts = pgTable("club_posts", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   image: text("image"),
 });
-
-export const membershipRequest = pgTable("membership_requests", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  status: text("status").notNull(),
-  requestedAt: timestamp("requested_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+export const membershipStatusEnum = pgEnum("status", [
+  "Accepted",
+  "Rejected",
+  "Pending",
+  "Cancelled",
+]);
+export const membershipRequest = pgTable(
+  "membership_requests",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    clubId: uuid("club_id")
+      .notNull()
+      .references(() => clubs.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: membershipStatusEnum("status").default("Pending"),
+    requestedAt: timestamp("requested_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("membershipRequestId").on(t.clubId, t.userId)],
+);
 
 export const clubAdmins = pgTable("club_admins", {
   clubId: uuid("club_id")
@@ -275,7 +300,29 @@ export const majors = pgTable("majors", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
-
+export const attendeeStatusEnum = pgEnum("status", [
+  "Accepted",
+  "Rejected",
+  "Pending",
+  "Cancelled",
+]);
+export const attendances = pgTable(
+  "attendances",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: attendeeStatusEnum("status").default("Pending"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("eventAttendancesId").on(t.eventId, t.userId)],
+);
 
 export type Session = InferSelectModel<typeof sessions>;
 export type User = InferSelectModel<typeof users>;
@@ -287,4 +334,7 @@ export type WriteChirp = InferInsertModel<typeof chirps>;
 export type Idea = InferSelectModel<typeof ideas>;
 export type IdeaMember = InferSelectModel<typeof ideaMembers>;
 export type IdeaRequest = InferSelectModel<typeof ideaRequests>;
-export type CapstoneMembershipRequest = InferSelectModel<typeof capstoneMembershipRequest>;
+export type CapstoneMembershipRequest = InferSelectModel<
+  typeof capstoneMembershipRequest
+>;
+export type AttendanceStatus = ["Accepted", "Rejected", "Pending", "Cancelled"];

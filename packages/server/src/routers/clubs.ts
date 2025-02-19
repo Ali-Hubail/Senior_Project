@@ -1,9 +1,24 @@
 import type { TRPCRouterRecord } from "@trpc/server";
 import { protectedProcedure, publicProcedure } from "../trpc";
-import { asc, eq, sql } from "drizzle-orm";
-import { clubMembers, clubs, events, users } from "@repo/db/schema";
+import { and, asc, eq, sql } from "drizzle-orm";
+import {
+  attendances,
+  attendeeStatusEnum,
+  clubMembers,
+  clubs,
+  events,
+  users,
+} from "@repo/db/schema";
 import { z } from "zod";
-import { count } from "console";
+import { get } from "http";
+import { getValues } from "../lib/utils";
+const AttendeeStatus = {
+  Accepted: "Accepted",
+  Rejected: "Rejected",
+  Pending: "Pending",
+  Cancelled: "Cancelled",
+} as const;
+type AttendeeStatus = (typeof AttendeeStatus)[keyof typeof AttendeeStatus];
 
 export const clubsRouter = {
   getAllEvents: publicProcedure.query(async ({ ctx }) => {
@@ -58,6 +73,49 @@ export const clubsRouter = {
         where: eq(clubs.id, input.clubID),
       });
       return clubInfo;
+    }),
+  joinEvent: protectedProcedure
+    .input(z.object({ eventID: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to join an event");
+      }
+
+      const insertedAttendance = await ctx.db
+        .insert(attendances)
+        .values({
+          eventId: input.eventID,
+          userId: ctx.session.user.id,
+        })
+        .onConflictDoNothing({
+          target: [attendances.eventId, attendances.userId],
+        })
+        .returning();
+      return insertedAttendance;
+    }),
+  updateStatus: protectedProcedure
+    .input(
+      z.object({
+        eventID: z.string(),
+        status: z.enum(getValues(AttendeeStatus)),
+        userID: z.string(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to join an event");
+      }
+      const updatedAttendance = await ctx.db
+        .update(attendances)
+        .set({ status: input.status })
+        .where(
+          and(
+            eq(attendances.eventId, input.eventID),
+            eq(attendances.userId, input.userID),
+          ),
+        )
+        .returning();
+      return updatedAttendance;
     }),
 } satisfies TRPCRouterRecord;
 

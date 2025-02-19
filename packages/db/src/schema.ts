@@ -1,3 +1,4 @@
+import { create } from "domain";
 import {
   InferInsertModel,
   InferSelectModel,
@@ -13,6 +14,7 @@ import {
   integer,
   primaryKey,
   uniqueIndex,
+  pgEnum,
 } from "drizzle-orm/pg-core";
 import { join } from "path";
 import { permission, title } from "process";
@@ -289,7 +291,12 @@ export const majors = pgTable("majors", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
-
+export const attendeeStatusEnum = pgEnum("status", [
+  "Accepted",
+  "Rejected",
+  "Pending",
+  "Cancelled",
+]);
 export const attendances = pgTable("attendances", {
   id: uuid("id")
     .primaryKey()
@@ -300,7 +307,8 @@ export const attendances = pgTable("attendances", {
   userId: text("user_id")
     .notNull()
     .references(() => users.id),
-  phoneNumber: text("phone_number").notNull(),
+  status: attendeeStatusEnum("status").default("Pending"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export type Session = InferSelectModel<typeof sessions>;
@@ -316,3 +324,4 @@ export type IdeaRequest = InferSelectModel<typeof ideaRequests>;
 export type CapstoneMembershipRequest = InferSelectModel<
   typeof capstoneMembershipRequest
 >;
+export type AttendanceStatus = ["Accepted", "Rejected", "Pending", "Cancelled"];

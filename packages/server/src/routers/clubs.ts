@@ -1,19 +1,27 @@
 import type { TRPCRouterRecord } from "@trpc/server";
 import { protectedProcedure, publicProcedure } from "../trpc";
-import { asc, eq, sql } from "drizzle-orm";
-import { clubMembers, clubs, events, users } from "@repo/db/schema";
+import { and, asc, eq, sql } from "drizzle-orm";
+import {
+  attendances,
+  attendeeStatusEnum,
+  clubMembers,
+  clubs,
+  events,
+  membershipRequest,
+  users,
+} from "@repo/db/schema";
 import { z } from "zod";
-import { count } from "console";
+import { get } from "http";
+import { getValues } from "../lib/utils";
+const AttendeeStatus = {
+  Accepted: "Accepted",
+  Rejected: "Rejected",
+  Pending: "Pending",
+  Cancelled: "Cancelled",
+} as const;
+type AttendeeStatus = (typeof AttendeeStatus)[keyof typeof AttendeeStatus];
 
 export const clubsRouter = {
-  getAllEvents: publicProcedure.query(async ({ ctx }) => {
-    const allEvents = await ctx.db
-      .select()
-      .from(events)
-      .orderBy(asc(events.eventDate));
-    return allEvents;
-  }),
-
   // add new endpoints for the clubs sub-system down here
   getAllClubsInfo: publicProcedure.query(async ({ ctx }) => {
     const allClubs = await ctx.db
@@ -58,6 +66,50 @@ export const clubsRouter = {
         where: eq(clubs.id, input.clubID),
       });
       return clubInfo;
+    }),
+
+  joinClub: protectedProcedure
+    .input(z.object({ clubID: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to join an event");
+      }
+
+      const inserteMembershipRequest = await ctx.db
+        .insert(membershipRequest)
+        .values({
+          clubId: input.clubID,
+          userId: ctx.session.user.id,
+        })
+        .onConflictDoNothing({
+          target: [membershipRequest.clubId, membershipRequest.userId],
+        })
+        .returning();
+      return inserteMembershipRequest;
+    }),
+  updateJoinClubStatus: protectedProcedure
+    .input(
+      z.object({
+        clubID: z.string(),
+        status: z.enum(getValues(AttendeeStatus)),
+        userID: z.string(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to join an event");
+      }
+      const updatedAttendance = await ctx.db
+        .update(membershipRequest)
+        .set({ status: input.status })
+        .where(
+          and(
+            eq(membershipRequest.clubId, input.clubID),
+            eq(membershipRequest.userId, input.userID),
+          ),
+        )
+        .returning();
+      return updatedAttendance;
     }),
 } satisfies TRPCRouterRecord;
 

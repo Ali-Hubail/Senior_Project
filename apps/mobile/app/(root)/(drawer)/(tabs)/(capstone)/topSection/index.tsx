@@ -21,8 +21,8 @@ export default function TopSection() {
         return <Text>Error</Text>;
     }   
 
-    // const userStatus = apiData!.status;
-    var userStatus = "new_user"; // For testing purposes
+    const userStatus = apiData!.status;
+    // var userStatus = "new_user"; // For testing purposes
 
     const content = () => {
         if (userStatus === "incomplete_profile") {

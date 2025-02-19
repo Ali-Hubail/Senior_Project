@@ -5,6 +5,7 @@ import {
     ActivityIndicator,
     Image,
     TouchableOpacity,
+    Modal,
 } from "react-native";
 import {
     Link,
@@ -17,6 +18,8 @@ import { api } from "../../../../../../lib/trpc-client";
 import { Member } from "../types";
 import MemberCard from "../memberCard";
 import MemberGrid from "../membersGrid";
+import { authClient } from "@/lib/auth-client";
+import { useState } from "react";
 
 export default function IdeaPage() {
 
@@ -27,6 +30,11 @@ export default function IdeaPage() {
     }
 
     const {id} = useLocalSearchParams();
+    const { data: session } = authClient.useSession();
+    const userId = session!.user!.id;
+
+    const [modalVisible, setModalVisible] = useState(false); // Controls the modal visibility
+    const [modalMessage, setModalMessage] = useState(""); // Stores success/error message
 
     const {
         data: apiData_project,
@@ -71,6 +79,73 @@ export default function IdeaPage() {
         }
         return "transparent"; // Default color if out of range
     };
+
+    const {
+        mutate: requestToJoinTeam,
+        data: apiData_requestToJoin,
+        isPending: isLoading_requestToJoin,
+        isError: isError_requestToJoin,
+    } = api.capstone.requestToJoinTeam.useMutation(
+        {
+            onSuccess: (response) => {
+                handleStatus(response.status);
+            },
+            onError: (error) => {
+                handleStatus("error");
+            }
+        }
+    );
+
+    
+
+    const requestToJoin = () => {
+
+        requestToJoinTeam({ ideaId: project.id, userId: userId });
+    };
+
+    const handleStatus = (status: string) => {
+        let message = ""; 
+
+    switch (status) {
+        case "incomplete_profile":
+            message = "❌ Your profile is incomplete. Please select a major in your profile before requesting to join.";
+            break;
+        case "not_in_capstone_program":
+            message = "❌ You are not eligible for the capstone program. Your major is not part of the approved capstone program.";
+            break;
+        case "team_member":
+            message = "❌ You are already a member of another capstone team. You cannot join multiple teams.";
+            break;
+        case "idea_owner":
+            message = "❌ You already own an idea. You cannot join another team as a participant.";
+            break;
+        case "team_full":
+            message = "❌ This team is full. The maximum allowed members (6) have already joined.";
+            break;
+        case "department_limit_reached":
+            message = "❌ This team already has the maximum allowed number of members from your department.";
+            break;
+        case "already_requested":
+            message = "⚠️ You have already requested to join this team. Please wait for approval.";
+            break;
+        case "request_successful":
+            message = "✅ Your join request has been submitted successfully! It is now pending approval.";
+            setTimeout(() => {router.push("../")}, 3500);
+            break;
+        case "error":
+            message = "❌ An unexpected error occurred. Please try again later.";
+            break;
+        default:
+            message = "❌ Unknown error occurred.";
+            break;
+    }
+
+    setModalMessage(message);
+    setModalVisible(true);
+    setTimeout(() => setModalVisible(false), 3500);
+    };
+
+    
 
 
     if (isLoading_project || isLoading_members) {
@@ -122,7 +197,11 @@ export default function IdeaPage() {
                         }
                         {
                             !full && (
-                                <TouchableOpacity className="bg-green-500 w-5/6 py-3 rounded-full flex items-center">
+                                <TouchableOpacity 
+                                className="bg-green-500 w-5/6 py-3 rounded-full flex items-center"
+                                onPress={() => {
+                                    requestToJoin();
+                                }}>
                                     <Text className="text-white font-bold text-lg">Request To Join</Text>
                                 </TouchableOpacity>
                             )
@@ -136,6 +215,14 @@ export default function IdeaPage() {
                     </View>
                 </View>
             </ScrollView>
+
+            <Modal visible={modalVisible} transparent animationType="fade">
+                <View className="flex-1 justify-center items-center bg-black/50">
+                    <View className="bg-white p-5 rounded-lg items-center shadow-lg">
+                        <Text className="text-lg font-bold mb-2">{modalMessage}</Text>
+                    </View>
+                </View>
+            </Modal>
         </View>
     );
 }

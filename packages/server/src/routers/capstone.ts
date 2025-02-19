@@ -192,6 +192,30 @@ export const capstoneRouter = {
         }
     }),
 
+    getOwnerIdea: protectedProcedure
+    .input(z.string())
+    .query(async ({ ctx, input }) => { // the input is the user id
+        
+        // ! retrieving the id from the session is better, make sure replace the id taken from the input
+        // const userId = ctx.session.user.id;
+        
+        const ownerIdea = await ctx.db
+            .select({
+                id: ideas.id,
+                title: ideas.title,
+                description: ideas.description,
+            })
+            .from(ideas)
+            .where(eq(ideas.creatorId, input));
+
+        if (!ownerIdea || ownerIdea.length === 0) {
+            throw new Error('No idea found');
+        }
+
+        return ownerIdea;
+    
+    }),
+
     
     // * POST endpoints
 

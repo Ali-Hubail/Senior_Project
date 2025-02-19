@@ -52,6 +52,7 @@ export default function IdeaPage() {
 
     const totalSlots = 6; // Total available member slots
     const filledSlots = members?.length;
+    const full = filledSlots >= totalSlots;
     const getStudentColor = (memberIndex: string): string => {
         const parsedIndex = parseInt(memberIndex, 10); // Convert string to number
     
@@ -112,10 +113,20 @@ export default function IdeaPage() {
                     </View>
                     <View className="flex-row items-center justify-between px-6 mt-5 mb-10">
                         {/* Join Button */}
-                        <TouchableOpacity className="bg-green-500 w-5/6 py-3 rounded-full flex items-center">
-                            <Text className="text-white font-bold text-lg">Request To Join</Text>
-                        </TouchableOpacity>
-
+                        {
+                            full && (
+                                <View className="bg-red-500 w-5/6 py-3 rounded-full flex items-center">
+                                    <Text className="text-white font-bold text-lg">Full</Text>
+                                </View>
+                            )
+                        }
+                        {
+                            !full && (
+                                <TouchableOpacity className="bg-green-500 w-5/6 py-3 rounded-full flex items-center">
+                                    <Text className="text-white font-bold text-lg">Request To Join</Text>
+                                </TouchableOpacity>
+                            )
+                        }
                         {/* Member Count Indicator */}
                         <View 
                         className="bg-red-400 w-12 h-12 rounded-full flex items-center justify-center ml-2"

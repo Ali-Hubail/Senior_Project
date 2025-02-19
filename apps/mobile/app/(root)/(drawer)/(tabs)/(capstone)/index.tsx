@@ -10,6 +10,7 @@ import {
 import { useRouter } from "expo-router";
 import { api } from "../../../../../lib/trpc-client"; // Adjust the path as needed
 import IdeaCard from "./(IdeaCard)";
+import TopSection from "./topSection";
 
 interface Project {
   id: string;
@@ -140,7 +141,8 @@ const CapstoneScreen: React.FC = () => {
       {/* Content */}
       <ScrollView>
         {/* Featured Project */}
-        <View className="bg-white p-4 rounded-lg mb-5 shadow-md ml-2 mr-2">
+        <TopSection />
+        {/* <View className="bg-white p-4 rounded-lg mb-5 shadow-md ml-2 mr-2">
           <Image
             source={require("@/assets/images/valorant_promo.png")}
             className="w-full h-fill rounded-lg mb-3"
@@ -159,7 +161,7 @@ const CapstoneScreen: React.FC = () => {
           >
             <Text className="text-white text-center">See the details</Text>
           </TouchableOpacity>
-        </View>
+        </View> */}
 
         {/* Remaining Members Section */}
         <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">

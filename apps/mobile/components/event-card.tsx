@@ -1,33 +1,28 @@
 import { Ionicons } from "@expo/vector-icons";
-import { View, TouchableOpacity, Text, Image, Alert } from "react-native";
+import { View, Text, Image, Alert, TouchableOpacity } from "react-native";
 import JoinButton from "./JoinButton";
 import { api } from "@/lib/trpc-client";
 import { useState } from "react";
-import { set } from "react-hook-form";
 
-// Define the event type for reference (optional)
 export type Event = {
   id: string;
   title: string;
   description: string;
-  eventDate: string; // ISO date string
+  eventDate: string;
   location: string;
   capacity: number;
-  cancellationDeadline: string; // ISO date string
+  cancellationDeadline: string;
+  clubImage: string;
 };
 
-// Define the prop type such that the event prop has an "Event" property of any type
 type EventCardProps = {
-  event: { Event: any };
+  event: { Event: Event };
 };
 
 const EventCard = ({ event }: EventCardProps) => {
-  // Destructure the inner "Event" object which holds the actual event data.
   const [isPending, setIsPending] = useState(false);
   const evt = event.Event;
 
-  // Format the event date (assumes evt.eventDate is a valid date string)
-  const formattedDate = new Date(evt.eventDate).toLocaleDateString();
   const { mutate } = api.events.joinEvent.useMutation({
     onSuccess: () => {
       setIsPending(false);
@@ -42,39 +37,68 @@ const EventCard = ({ event }: EventCardProps) => {
       Alert.alert("Error", error.message);
     },
   });
+
   return (
-    <View className="flex-row items-center border border-blue-300 rounded-2xl mx-4 my-2 bg-white p-4">
+    <TouchableOpacity className="bg-white rounded-lg overflow-hidden shadow-md mx-4 my-2">
       {/* Event Image */}
       <Image
         source={require("@/assets/images/favicon.png")}
-        className="w-2 h-2"
-        resizeMode="contain"
+        className="w-full h-48"
+        resizeMode="cover"
       />
+
       {/* Event Details */}
-      <View className="flex-1 ml-4">
-        <Text className="text-lg font-semibold">{evt.title}</Text>
-        <Text className="text-sm text-gray-500">{evt.description}</Text>
-        <View className="flex-row items-center mt-2 gap-4">
-          {/* Location */}
-          <View className="flex-row items-center">
-            <Ionicons name="location-outline" size={16} color="#6B7280" />
-            <Text className="text-sm text-gray-500 ml-1">{evt.location}</Text>
+      <View className="p-4">
+        {/* Title */}
+        <Text className="text-lg font-bold text-gray-900">{evt.title}</Text>
+
+        {/* Description */}
+        <Text className="text-sm text-gray-600 mt-1" numberOfLines={2}>
+          {evt.description}
+        </Text>
+
+        {/* Container for Location, Date, and Join Button */}
+        <View className="mt-3 flex-row justify-between items-center">
+          <View className="mr-2">
+            <Image
+              source={
+                evt.clubImage
+                  ? { uri: evt.clubImage } // Use club image if available
+                  : require("@/assets/images/favicon.png") // Use placeholder if null
+              }
+              className="w-10 h-10 rounded-full bg-gray-300"
+            />
           </View>
-          {/* Date */}
-          <View className="flex-row items-center">
-            <Ionicons name="calendar-outline" size={16} color="#6B7280" />
-            <Text className="text-sm text-gray-500 ml-1">{formattedDate}</Text>
+          {/* Left Side: Location & Date (Wrapped properly) */}
+          <View className="flex-1 min-w-0">
+            {/* Location */}
+            <View className="flex-row items-center">
+              <Ionicons name="location-outline" size={16} color="#6B7280" />
+              <Text className="text-sm text-gray-500 ml-1 mr-4 truncate">
+                {evt.location}
+              </Text>
+            </View>
+
+            {/* Date */}
+            <View className="flex-row items-center mt-1">
+              <Ionicons name="calendar-outline" size={16} color="#6B7280" />
+              <Text className="text-sm text-gray-500 ml-1 mr-4">
+                {new Date(evt.eventDate).toDateString()}
+              </Text>
+            </View>
+          </View>
+
+          {/* Right Side: Join Button (Always on the Top Right) */}
+          <View className="ml-4">
+            <JoinButton
+              onPress={() => mutate({ eventID: evt.id })}
+              isLoading={isPending}
+              text={"Join Event"}
+            />
           </View>
         </View>
-        {/* Register Button */}
-
-        <JoinButton
-          onPress={() => mutate({ eventID: evt.id })}
-          isLoading={isPending}
-          text={"Join Event"}
-        />
       </View>
-    </View>
+    </TouchableOpacity>
   );
 };
 

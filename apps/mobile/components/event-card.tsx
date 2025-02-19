@@ -71,6 +71,7 @@ const EventCard = ({ event }: EventCardProps) => {
         <JoinButton
           onPress={() => mutate({ eventID: evt.id })}
           isLoading={isPending}
+          text={"Join Event"}
         />
       </View>
     </View>

@@ -216,6 +216,35 @@ export const capstoneRouter = {
     
     }),
 
+    getIdeaByUserId: protectedProcedure
+    .input(z.string())
+    .query(async ({ ctx, input }) => {
+        // Find any idea that the user is associated with (as Admin or Participant)
+        const userIdea = await ctx.db
+        .select({
+            id: ideas.id,
+            title: ideas.title,
+            description: ideas.description,
+        })
+        .from(ideaMembers)
+        .innerJoin(
+            ideas,
+            eq(ideaMembers.idea_id, ideas.id)
+        )
+        .where(eq(ideaMembers.user_id, input))
+        .limit(1)
+        .execute();
+
+        if (!userIdea || userIdea.length === 0) {
+        return { 
+            status: "no_idea_found",
+            message: "This user isn't associated with any capstone ideas" 
+        };
+        }
+
+        return userIdea;
+    }),
+
     
     // * POST endpoints
 

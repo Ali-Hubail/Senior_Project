@@ -24,8 +24,19 @@ type AttendeeStatus = (typeof AttendeeStatus)[keyof typeof AttendeeStatus];
 export const eventsRouter = {
   getAllEvents: publicProcedure.query(async ({ ctx }) => {
     const allEvents = await ctx.db
-      .select()
+      .select({
+        id: events.id,
+        title: events.title,
+        description: events.description,
+        eventDate: events.eventDate,
+        location: events.location,
+        capacity: events.capacity,
+        cancellationDeadline: events.cancellationDeadline,
+        clubId: events.clubId,
+        clubImage: clubs.image,
+      })
       .from(events)
+      .leftJoin(clubs, eq(clubs.id, events.clubId))
       .orderBy(asc(events.eventDate));
     return allEvents;
   }),

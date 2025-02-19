@@ -18,7 +18,7 @@ import {
   Image,
   FlatList,
 } from "react-native";
-import { Redirect, Tabs } from "expo-router";
+import { Redirect, router, Tabs, useRouter } from "expo-router";
 import { api } from "@/lib/trpc-client";
 import EventCard from "@/components/event-card";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,17 +29,15 @@ import { events } from "@repo/db/schema";
 const HomeScreen = () => {
   const { top } = useSafeAreaInsets();
   const { data: session } = authClient.useSession();
+  const router = useRouter();
 
   const utils = api.useUtils();
   const {
     data: events,
     isPending: eventsPending,
     isError: eventsError,
-  } = api.clubs.getAllEvents.useQuery();
+  } = api.events.getAllEvents.useQuery();
 
-  // if (!session) return <Redirect href="/(auth)/sign-in" />;
-  // if (isPending) return <ActivityIndicator size="large" color="blue" />;
-  // if (isError) return <Text>Error</Text>;
   return (
     <>
       <Tabs.Screen
@@ -54,12 +52,12 @@ const HomeScreen = () => {
               >
                 <Ionicons
                   name="person-circle-outline"
-                  size={48}
+                  size={32}
                   color="green"
                 />
                 <Ionicons
                   name="notifications-outline"
-                  size={48}
+                  size={32}
                   color="black"
                 />
                 <View className="flex-col justify-center">
@@ -71,6 +69,15 @@ const HomeScreen = () => {
                     What do you want to see today?
                   </Text>
                 </View>
+                <Pressable
+                  onPress={() =>
+                    router.push(
+                      "/(root)/(drawer)/(tabs)/(home)/(user-event)/upcoming",
+                    )
+                  }
+                >
+                  <Ionicons name="calendar-outline" size={32} color="green" />
+                </Pressable>
               </View>
             );
           },

@@ -99,7 +99,7 @@ export default function TopSection() {
                     <Text className="text-base font-bold mb-1">Create a new idea and submit it.</Text>
                     <TouchableOpacity
                         className="bg-[#34A853] py-1.5 px-3 rounded-lg mt-2"
-                        onPress={() => router.push("../postIdea")}
+                        onPress={() => router.push("./(postIdea)")}
                     >
                         <Text className="text-white text-center text-lg">Post Idea</Text>
                     </TouchableOpacity>

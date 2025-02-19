@@ -47,25 +47,29 @@ const HomeScreen = () => {
           header: () => {
             return (
               <View
-                style={{ backgroundColor: "white", paddingTop: top + 20 }}
+                style={{ backgroundColor: "white", paddingTop: top + 20, paddingBottom:7 }}
                 className="flex-row items-center justify-center gap-4"
               >
-                <Ionicons
-                  name="person-circle-outline"
-                  size={32}
-                  color="green"
-                />
+                <Pressable onPress={() => router.push("/(root)/(drawer)/(tabs)/(profile)")}>
+                  <Ionicons
+                    name="person-circle-outline"
+                    size={36}
+                    color="green"
+                    style={{ paddingLeft: 10, marginRight: -8 }}
+                      />
+                  </Pressable>
+                
                 <Ionicons
                   name="notifications-outline"
                   size={32}
                   color="black"
                 />
                 <View className="flex-col justify-center">
-                  <Text className="text-black text-2xl">
-                    <Text className="text-green-700">Welcome&nbsp;</Text>
+                  <Text className="text-black text-2xl"style={{ fontSize:17 }}>
+                    <Text className="text-green-700"style={{ fontSize:19 }}>Welcome&nbsp;</Text>
                     {session?.user.name}
                   </Text>
-                  <Text className="text-gray-400 text-xl">
+                  <Text className="text-gray-400 text-xl"style={{ fontSize:15 }}>
                     What do you want to see today?
                   </Text>
                 </View>
@@ -76,7 +80,7 @@ const HomeScreen = () => {
                     )
                   }
                 >
-                  <Ionicons name="calendar-outline" size={32} color="green" />
+                  <Ionicons name="calendar-outline"style={{ paddingRight:10, marginLeft:-4 }}size={32} color="green" />
                 </Pressable>
               </View>
             );

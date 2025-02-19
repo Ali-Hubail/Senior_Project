@@ -4,7 +4,7 @@ import { SafeAreaView, View, Pressable, Text } from "react-native";
 
 const Layout = () => {
   return (
-    <Stack screenOptions={{ headerShown: true, title: "clubs" }}>
+    <Stack screenOptions={{ headerShown: true, title: "Registered Events" ,  headerTitleAlign: "center",}}>
       <Stack.Screen
         name="index"
         options={{

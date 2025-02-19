@@ -14,9 +14,9 @@ const Layout = () => {
         header: () => {
           if (["/upcoming", "/previous"].includes(pathname)) {
             return (
-              <SafeAreaView className="mt-20">
+              <SafeAreaView className="mt-5">
                 <View className={cn("justify-center items-center")}>
-                  <View className="flex flex-row justify-center items-center w-64 px-6 gap-4">
+                  <View className="flex flex-row justify-center items-center w-64 px-7 gap-5">
                     <Pressable
                       onPress={() =>
                         router.replace(

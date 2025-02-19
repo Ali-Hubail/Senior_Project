@@ -55,13 +55,15 @@ const ClubCard = ({ club }: { club: Club }) => {
             {club.members} members • {club.name}
           </Text>
         </View>
+        <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: -28 ,marginRight:-5 }}>
         <JoinButton
           onPress={() => {
             mutate({ clubID: club.id });
           }}
           isLoading={isPending}
-          text={"Request to Join"}
+          text={"Request to Join"} 
         />
+        </View>
       </View>
     </Pressable>
   );
@@ -73,13 +75,16 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginBottom: 16,
     overflow: "hidden",
+    alignItems: "center"
   },
   clubImage: {
-    width: 200,
-    height: 100,
+    width: 500,
+    height: 150,
   },
   clubInfo: {
     padding: 16,
+    
+    
   },
   clubHeader: {
     flexDirection: "row",
@@ -90,6 +95,7 @@ const styles = StyleSheet.create({
   clubName: {
     fontSize: 18,
     fontWeight: "bold",
+    marginRight:170,
   },
   clubGender: {
     fontSize: 12,
@@ -97,9 +103,14 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: 12,
+    marginTop:-100
+    
+    
   },
   clubDetails: {
-    marginBottom: 12,
+    marginBottom: -20,
+    paddingRight:130,
+
   },
   clubMembersCategory: {
     fontSize: 14,
@@ -110,10 +121,12 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 8,
     alignItems: "center",
+    
   },
   joinButtonText: {
     color: "#fff",
     fontWeight: "bold",
+    
   },
 });
 export default ClubCard;

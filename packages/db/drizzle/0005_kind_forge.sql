@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "eventAttendancesId" ON "attendances" USING btree ("event_id","user_id");

@@ -306,19 +306,23 @@ export const attendeeStatusEnum = pgEnum("status", [
   "Pending",
   "Cancelled",
 ]);
-export const attendances = pgTable("attendances", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`uuid_generate_v4()`),
-  eventId: uuid("event_id")
-    .notNull()
-    .references(() => events.id),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  status: attendeeStatusEnum("status").default("Pending"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const attendances = pgTable(
+  "attendances",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: attendeeStatusEnum("status").default("Pending"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("eventAttendancesId").on(t.eventId, t.userId)],
+);
 
 export type Session = InferSelectModel<typeof sessions>;
 export type User = InferSelectModel<typeof users>;

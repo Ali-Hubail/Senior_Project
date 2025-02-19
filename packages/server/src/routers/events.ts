@@ -116,36 +116,44 @@ export const eventsRouter = {
     return userEvents;
   }),
 
-  canceldAttendances: protectedProcedure.query(async ({ ctx }) => {
-    if (!ctx.session) {
-      throw new Error("You must be logged in to join an event");
-    }
-    const upcoming = await ctx.db.$with("upcoming").as(
-      ctx.db
-        .select()
-        .from(attendances)
-        .innerJoin(events, eq(attendances.eventId, events.id))
+  canceldAttendances: protectedProcedure
+    .input(z.object({ eventId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to join an event");
+      }
+      const upcoming = await ctx.db.$with("upcoming").as(
+        ctx.db
+          .select()
+          .from(attendances)
+          .innerJoin(events, eq(attendances.eventId, events.id))
+          .where(
+            and(
+              and(
+                eq(attendances.userId, ctx.session.user.id),
+
+                and(
+                  eq(attendances.status, AttendeeStatus.Cancelled),
+                  eq(attendances.status, AttendeeStatus.Rejected),
+                ),
+              ),
+              gte(events.eventDate, new Date(Date.now())),
+            ),
+          ),
+      );
+      const userEvents = await ctx.db
+        .with(upcoming)
+        .update(attendances)
+        .set({ status: AttendeeStatus.Cancelled })
         .where(
           and(
-            and(
-              eq(attendances.userId, ctx.session.user.id),
-
-              and(
-                eq(attendances.status, AttendeeStatus.Cancelled),
-                eq(attendances.status, AttendeeStatus.Rejected),
-              ),
-            ),
-            gte(events.eventDate, new Date(Date.now())),
+            eq(attendances.eventId, input.eventId),
+            eq(attendances.userId, ctx.session.user.id),
           ),
-        ),
-    );
-    const userEvents = await ctx.db
-      .with(upcoming)
-      .update(attendances)
-      .set({ status: AttendeeStatus.Cancelled })
-      .returning();
-    return userEvents;
-  }),
+        )
+        .returning();
+      return userEvents;
+    }),
 } satisfies TRPCRouterRecord;
 
 // const eventRoute = new Hono().get("/all",(c)=>{

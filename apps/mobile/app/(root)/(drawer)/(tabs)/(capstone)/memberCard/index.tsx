@@ -10,7 +10,7 @@ export default function MemberCard({ member }: MemberCardProps) {
     return (
         <View className="bg-white shadow-lg rounded-xl items-center h-64 p-4">
             <Text className="text-lg font-bold text-black text-center">{member.name}</Text>
-            <Text className="text-sm text-gray-500">CS</Text>
+            <Text className="text-sm text-gray-500">{member.major}</Text>
             <View className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mt-3">
                 <Image
                     source={{ uri: "https://via.placeholder.com/50" }}

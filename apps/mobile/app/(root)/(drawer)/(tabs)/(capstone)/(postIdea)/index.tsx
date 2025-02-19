@@ -2,8 +2,10 @@ import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Modal, Image } from "react-native";
 import { api } from "../../../../../../lib/trpc-client";
 import { authClient } from "@/lib/auth-client";
+import { router } from "expo-router";
 
 export default function PostIdea() {
+    const utils = api.useUtils();
     const { data: session } = authClient.useSession();
     const userId = session?.user?.id;
 
@@ -22,9 +24,14 @@ export default function PostIdea() {
         isPending: isLoading_postIdea
     } = api.capstone.postIdea.useMutation({
         onSuccess: (response) => {
+            utils.capstone.getAllIdeas.refetch(); // Refresh the ideas list
+            utils.capstone.getUserStatus.refetch(); // Refresh the user status
             setModalMessage("✅ Idea created successfully!");
             setModalVisible(true);
-            setTimeout(() => setModalVisible(false), 3000);
+            setTimeout(() => {
+                setModalVisible(false);
+                router.push("../");
+            }, 3000);
             setTitle("");  // Reset form
             setDescription("");
         },

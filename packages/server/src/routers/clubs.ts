@@ -22,14 +22,6 @@ const AttendeeStatus = {
 type AttendeeStatus = (typeof AttendeeStatus)[keyof typeof AttendeeStatus];
 
 export const clubsRouter = {
-  getAllEvents: publicProcedure.query(async ({ ctx }) => {
-    const allEvents = await ctx.db
-      .select()
-      .from(events)
-      .orderBy(asc(events.eventDate));
-    return allEvents;
-  }),
-
   // add new endpoints for the clubs sub-system down here
   getAllClubsInfo: publicProcedure.query(async ({ ctx }) => {
     const allClubs = await ctx.db
@@ -75,49 +67,7 @@ export const clubsRouter = {
       });
       return clubInfo;
     }),
-  joinEvent: protectedProcedure
-    .input(z.object({ eventID: z.string() }))
-    .mutation(async ({ ctx, input }) => {
-      if (!ctx.session) {
-        throw new Error("You must be logged in to join an event");
-      }
 
-      const insertedAttendance = await ctx.db
-        .insert(attendances)
-        .values({
-          eventId: input.eventID,
-          userId: ctx.session.user.id,
-        })
-        .onConflictDoNothing({
-          target: [attendances.eventId, attendances.userId],
-        })
-        .returning();
-      return insertedAttendance;
-    }),
-  updateStatus: protectedProcedure
-    .input(
-      z.object({
-        eventID: z.string(),
-        status: z.enum(getValues(AttendeeStatus)),
-        userID: z.string(),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      if (!ctx.session) {
-        throw new Error("You must be logged in to join an event");
-      }
-      const updatedAttendance = await ctx.db
-        .update(attendances)
-        .set({ status: input.status })
-        .where(
-          and(
-            eq(attendances.eventId, input.eventID),
-            eq(attendances.userId, input.userID),
-          ),
-        )
-        .returning();
-      return updatedAttendance;
-    }),
   joinClub: protectedProcedure
     .input(z.object({ clubID: z.string() }))
     .mutation(async ({ ctx, input }) => {

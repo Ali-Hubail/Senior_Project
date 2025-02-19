@@ -12,9 +12,9 @@ const JoinButton = ({
   return (
     <Pressable
       onPress={onPress}
-      className="rounded-xl w-44 bg-green-600 p-4 m-4 justify-center items-center"
+      className="rounded-xl w-40 bg-green-500 p-4 justify-center items-center"
     >
-      <Text>{isLoading ? "Loading..." : text}</Text>
+      <Text className="text-white">{isLoading ? "Loading..." : text}</Text>
     </Pressable>
   );
 };

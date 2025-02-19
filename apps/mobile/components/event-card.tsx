@@ -28,7 +28,7 @@ const EventCard = ({ event }: EventCardProps) => {
 
   // Format the event date (assumes evt.eventDate is a valid date string)
   const formattedDate = new Date(evt.eventDate).toLocaleDateString();
-  const { mutate } = api.clubs.joinEvent.useMutation({
+  const { mutate } = api.events.joinEvent.useMutation({
     onSuccess: () => {
       setIsPending(false);
       Alert.alert("Success", "You have successfully joined the event");

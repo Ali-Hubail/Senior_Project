@@ -325,7 +325,6 @@ export const capstoneRouter = {
             ideaId: newIdea.id }; 
     }),
 
-
     requestToJoinTeam: protectedProcedure
     .input(z.object({ideaId: z.string(), userId: z.string()}))
     .mutation(async ({ ctx, input }) => {
@@ -390,7 +389,6 @@ export const capstoneRouter = {
         return { status: "success", message: "Request rejected successfully" };
     }),
 
-
     approveRequest: protectedProcedure
     .input(z.object({userId: z.string() , capstoneId: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -453,6 +451,35 @@ export const capstoneRouter = {
         catch(error) {
             return { status: "error", message: "An error occurred during the approval process." };
         }
+    }),
+
+    modifyIdea: protectedProcedure
+    .input(
+        z.object({ 
+                ideaId: z.string(),
+                title: z.string().min(5, "Title must be at least 5 characters").max(100, "Title must be at most 100 characters"),
+                description: z.string().min(25, "Description must be at least 25 characters"),
+                })
+        )
+    .mutation(async ({ ctx, input }) => {
+
+
+        const updatedIdea = await ctx.db
+            .update(ideas)
+            .set({
+                title: input.title,
+                description: input.description,
+                // TODO: Add image URL update once the upload service is available
+            })
+            .where(eq(ideas.id, input.ideaId))
+            .execute();
+
+
+        if (updatedIdea.count === 0) {
+            return { status: "error", message: "Something went wrong." };
+        }
+
+        return { status: "success", message: "Idea updated successfully." };
     }),
 
 

@@ -245,6 +245,39 @@ export const capstoneRouter = {
         return userIdea[0];
     }),
 
+    getMembershipRequests: protectedProcedure
+    .input(z.string())
+    .query(async ({ ctx, input }) => { // the input is the idea id
+        
+
+        const membershipRequests = await ctx.db
+        .select({
+            // TODO: update the returned fields to include the profile image, biography, etc. once the profile table has been created
+            id: users.id,
+            name: users.name,
+            major: users.major,
+            email: users.email,
+            requested_at: capstoneMembershipRequest.requested_at,
+        })
+        .from(capstoneMembershipRequest)
+        .where(eq(capstoneMembershipRequest.capstone_id, input))
+        .innerJoin(
+            users,
+            and(
+                eq(capstoneMembershipRequest.status, "pending"),
+                eq(capstoneMembershipRequest.user_id, users.id),
+
+                /* 
+                could also add a condition get the requests made during the span of a week or so
+                uncomment and modify the below line of code as required 
+                 */
+                // sql`DATE_PART('day', NOW() - ${capstoneMembershipRequest.requested_at}) < 7`
+            )
+        )
+        .execute();
+
+        return membershipRequests;
+    }), 
     
     // * POST endpoints
 

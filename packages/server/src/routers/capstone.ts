@@ -353,7 +353,72 @@ export const capstoneRouter = {
         }
 
         return { status: "success", message: "Request rejected successfully" };
-}),
+    }),
+
+
+    approveRequest: protectedProcedure
+    .input(z.object({userId: z.string() , capstoneId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+        try{
+                const request = await ctx.db
+                .select()
+                .from(capstoneMembershipRequest)
+                .where(
+                    and(
+                        eq(capstoneMembershipRequest.user_id, input.userId),
+                        eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                        eq(capstoneMembershipRequest.status, "pending")
+                    )
+                ).execute();
+
+                if(!request || request.length === 0){
+                    return { status: "error", message: "Request not found or already processed" };
+                }
+
+            // Run the prerequisite checks
+            const profileStatus = await userStatusHelpers.checkUserHasMajor(ctx, input.userId);
+            if (profileStatus) return profileStatus;
+
+            const eligibilityStatus = await userStatusHelpers.checkUserEligibility(ctx, input.userId);
+            if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
+
+            const ideaStatus = await userStatusHelpers.checkUserHasPostedIdea(ctx, input.userId);
+            if (ideaStatus) return ideaStatus;
+
+            const teamStatus = await userStatusHelpers.checkUserIsNotInAnotherTeam(ctx, input.userId);
+            if (teamStatus) return teamStatus;
+
+            const teamCheck = await teamHelpers.checkTeamComposition(ctx, input.capstoneId, eligibilityStatus.major!);
+            if (teamCheck.status !== "valid_request") return teamCheck;
+
+            
+            // Begin a transaction to ensure all operations succeed or fail together
+            return await ctx.db.transaction(async (tx)=> {
+
+                // 1. Add the user to the team as a participant
+                await teamHelpers.addUserToIdea({...ctx, db:tx}, input.capstoneId, input.userId, "Participant");
+
+                // 2. Update the request status to "approved"
+                await tx
+                .update(capstoneMembershipRequest).set({ status: "approved" })
+                .where(
+                    and(
+                        eq(capstoneMembershipRequest.user_id, input.userId),
+                        eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                        eq(capstoneMembershipRequest.status, "pending")
+                    )
+                )
+                .execute();
+
+                return { status: "success", message: "Request approved successfully. New member added to the team" };
+            });
+
+
+        }
+        catch(error) {
+            return { status: "error", message: "An error occurred during the approval process." };
+        }
+    }),
 
 
 } satisfies TRPCRouterRecord;

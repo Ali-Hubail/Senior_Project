@@ -330,6 +330,31 @@ export const capstoneRouter = {
         return { status: "request_successful" };
     }),
 
+    // * PUT endpoints
+
+    rejectRequest: protectedProcedure
+    .input(z.object({userId: z.string() , capstoneId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+        
+        const requestStatus = await ctx.db
+        .update(capstoneMembershipRequest).set({ status: "rejected" })
+        .where(
+            and(
+                eq(capstoneMembershipRequest.user_id, input.userId),
+                eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                eq(capstoneMembershipRequest.status, "pending")
+            )
+        ).execute();
+        
+        const rowsAffected = requestStatus.count || 0;
+        
+        if (rowsAffected === 0) {
+            return { status: "error", message: "Request not found or already processed" };
+        }
+
+        return { status: "success", message: "Request rejected successfully" };
+}),
+
 
 } satisfies TRPCRouterRecord;
 

@@ -212,7 +212,7 @@ export const capstoneRouter = {
             throw new Error('No idea found');
         }
 
-        return ownerIdea;
+        return ownerIdea[0];
     
     }),
 
@@ -242,7 +242,7 @@ export const capstoneRouter = {
         };
         }
 
-        return userIdea;
+        return userIdea[0];
     }),
 
     

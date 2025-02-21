@@ -248,7 +248,7 @@ export const capstoneRouter = {
     
     // * POST endpoints
 
-    // create a new idea
+
     postIdea: protectedProcedure
     .input(z.object({ idea: ideaSchema }))
     .mutation(async ({ ctx, input }) => {
@@ -330,7 +330,9 @@ export const capstoneRouter = {
         return { status: "request_successful" };
     }),
 
+
     // * PUT endpoints
+
 
     rejectRequest: protectedProcedure
     .input(z.object({userId: z.string() , capstoneId: z.string() }))
@@ -391,7 +393,7 @@ export const capstoneRouter = {
             const teamCheck = await teamHelpers.checkTeamComposition(ctx, input.capstoneId, eligibilityStatus.major!);
             if (teamCheck.status !== "valid_request") return teamCheck;
 
-            
+
             // Begin a transaction to ensure all operations succeed or fail together
             return await ctx.db.transaction(async (tx)=> {
 
@@ -420,6 +422,57 @@ export const capstoneRouter = {
         }
     }),
 
+
+    //  * DELETE endpoints
+
+
+    removeMember: protectedProcedure
+    .input(z.object({userId: z.string(), capstoneId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+        try{
+            const request = await ctx.db
+            .select()
+            .from(capstoneMembershipRequest)
+            .where(
+                and(
+                    eq(capstoneMembershipRequest.user_id, input.userId),
+                    eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                    eq(capstoneMembershipRequest.status, "approved")
+                )
+            ).execute();
+
+            if(!request || request.length === 0){
+                return { status: "error", message: "Member was not found or already removed" };
+            }
+
+
+        // Begin a transaction to ensure all operations succeed or fail together
+        return await ctx.db.transaction(async (tx)=> {
+
+            // 1. Remove the user from the team
+            await teamHelpers.removeUserFromIdea({...ctx, db:tx}, input.capstoneId, input.userId);
+
+            // 2. Update the request status to "removed"
+            await tx
+            .update(capstoneMembershipRequest).set({ status: "removed" })
+            .where(
+                and(
+                    eq(capstoneMembershipRequest.user_id, input.userId),
+                    eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                    eq(capstoneMembershipRequest.status, "approved")
+                )
+            )
+            .execute();
+
+            return { status: "success", message: "Member removed successfully." };
+        });
+
+
+    }
+    catch(error) {
+        return { status: "error", message: "An error occurred during the removal process." };
+    }
+    }),
 
 } satisfies TRPCRouterRecord;
 
@@ -543,6 +596,20 @@ const teamHelpers = {
             user_id: userId,
             role: role,
         })
+        .execute();
+    },
+
+    // Removes a user from the {idea_members} table
+    async removeUserFromIdea(ctx: any, ideaId: string, userId: string) {
+        await ctx.db
+        .delete(ideaMembers)
+        .where(
+            and(
+                eq(ideaMembers.idea_id, ideaId),
+                eq(ideaMembers.user_id, userId),
+                eq(ideaMembers.role, "Participant")
+            )
+        )
         .execute();
     },
 };

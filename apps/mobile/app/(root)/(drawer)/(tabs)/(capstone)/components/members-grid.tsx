@@ -1,5 +1,5 @@
 import { View, Text } from "react-native";
-import MemberCard from "../memberCard"; 
+import MemberCard from "./member-card"; 
 import { Member } from "../types";
 
 const TOTAL_CARDS = 6; // Always show 6 cards

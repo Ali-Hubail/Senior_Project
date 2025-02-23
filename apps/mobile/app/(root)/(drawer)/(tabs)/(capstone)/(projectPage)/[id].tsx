@@ -25,6 +25,7 @@ export default function IdeaPage() {
   const utils = api.useUtils();
   utils.capstone.getAllIdeas.refetch(); // Refresh the ideas list
   utils.capstone.getUserStatus.refetch(); // Refresh the user status
+  const [activeTab, setActiveTab] = useState("Project Details");
 
   interface Project {
     id: string;
@@ -174,10 +175,60 @@ export default function IdeaPage() {
     );
   }
 
+  function isMember(id: string, members: Member[]): boolean {
+    for (let i = 0; i < members.length; i++) {
+      if (members[i].id === id) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   if (apiData_owner!.id === project.id) {
     return (
       <View>
         <ScrollView className="bg-white shadow-md">
+          {/* Header */}
+          {/* Tabs Container */}
+          <View className="flex-row justify-center items-center mt-4 mb-4 border-b border-gray-300">
+            {/* Projects Tab */}
+            <TouchableOpacity
+              onPress={() => setActiveTab("Project Details")}
+              className={`flex-1 items-center pb-2 ${
+                activeTab === "Project Details"
+                  ? "border-b-2 border-[#34A853]"
+                  : "border-b border-transparent"
+              }`}
+            >
+              <Text
+                className={`text-2xl font-bold ${
+                  activeTab === "Project Details"
+                    ? "text-[#34A853]"
+                    : "text-gray-400"
+                }`}
+              >
+                Project Details
+              </Text>
+            </TouchableOpacity>
+
+            {/* Candidates Tab */}
+            <TouchableOpacity
+              onPress={() => setActiveTab("Members")}
+              className={`flex-1 items-center pb-2 ${
+                activeTab === "Members"
+                  ? "border-b-2 border-[#34A853]"
+                  : "border-b border-transparent"
+              }`}
+            >
+              <Text
+                className={`text-2xl font-bold ${
+                  activeTab === "Members" ? "text-[#34A853]" : "text-gray-400"
+                }`}
+              >
+                Members
+              </Text>
+            </TouchableOpacity>
+          </View>
           <View className="p-4 rounded-lg mb-5 ml-2 mr-2">
             <Image
               source={require("@/assets/images/valorant_promo.png")}
@@ -200,6 +251,64 @@ export default function IdeaPage() {
               {/* Member Count Indicator */}
               <View
                 className="bg-red-400 w-full h-12 rounded-full flex items-center justify-center ml-2"
+                style={{
+                  backgroundColor: getStudentColor(filledSlots.toString()),
+                }}
+              >
+                <Text className="text-white font-bold text-lg">
+                  {filledSlots}/{totalSlots}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+
+        <Modal visible={modalVisible} transparent animationType="fade">
+          <View className="flex-1 justify-center items-center bg-black/50">
+            <View className="bg-white p-5 rounded-lg items-center shadow-lg">
+              <Text className="text-lg font-bold mb-2">{modalMessage}</Text>
+            </View>
+          </View>
+        </Modal>
+      </View>
+    );
+  } else if (isMember(userId, members)) {
+    return (
+      <View>
+        <ScrollView className="bg-white shadow-md">
+          <View className="p-4 rounded-lg mb-5 ml-2 mr-2">
+            <Image
+              source={require("@/assets/images/valorant_promo.png")}
+              className="w-full h-fill rounded-lg mb-3"
+            />
+            <Text className="text-lg font-bold mb-2">{project.title}</Text>
+            <Text className="text-sm text-gray-600 mb-2 leading-tight">
+              {project.description}
+            </Text>
+          </View>
+          <View>
+            <Text className="text-lg text-center font-bold mb-2">Our Team</Text>
+            <View className="flex">
+              <MemberGrid members={members} />
+              <View className="flex-row">
+                <View className="bg-red"></View>
+              </View>
+            </View>
+            <View className="flex-row items-center justify-between px-6 mt-5 mb-10">
+              {/* Leave Button */}
+
+              <TouchableOpacity
+                className="bg-green-500 w-5/6 py-3 rounded-full flex items-center"
+                onPress={() => {
+                  // Leave team
+                }}
+              >
+                <Text className="text-white font-bold text-lg">Leave Team</Text>
+              </TouchableOpacity>
+
+              {/* Member Count Indicator */}
+              <View
+                className="bg-red-400 w-12 h-12 rounded-full flex items-center justify-center ml-2"
                 style={{
                   backgroundColor: getStudentColor(filledSlots.toString()),
                 }}

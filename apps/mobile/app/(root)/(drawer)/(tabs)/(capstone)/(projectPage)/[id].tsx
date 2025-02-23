@@ -16,8 +16,8 @@ import {
 } from "expo-router";
 import { api } from "../../../../../../lib/trpc-client"; 
 import { Member } from "../types";
-import MemberCard from "../memberCard";
-import MemberGrid from "../membersGrid";
+import MemberCard from "../components/member-card";
+import MemberGrid from "../components/members-grid";
 import { authClient } from "@/lib/auth-client";
 import { useState } from "react";
 

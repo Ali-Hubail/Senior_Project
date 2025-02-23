@@ -49,7 +49,7 @@ const SeeAllIdeas: React.FC = () => {
   const utils = api.useUtils();
   utils.capstone.getAllIdeas.refetch(); // Refresh the ideas list
   utils.capstone.getUserStatus.refetch(); // Refresh the user status
-  
+
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
 
@@ -136,13 +136,18 @@ const SeeAllIdeas: React.FC = () => {
           </TouchableOpacity>
         </View>
 
+        <Text className="text-lg font-bold text-gray-800 ml-4 mb-4">
+          {" "}
+          Results: {projects.length}
+        </Text>
+
         {/* Project Cards */}
         {projects?.map((project, index) => (
           <IdeaCard
             key={index}
             index={index}
             card={project}
-            onPressSeeMore={() => router.push(`./projectPage/${project.id}`)}
+            onPressSeeMore={() => router.push(`./(projectPage)/${project.id}`)}
           />
         ))}
       </ScrollView>

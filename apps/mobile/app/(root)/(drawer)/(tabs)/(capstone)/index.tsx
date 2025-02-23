@@ -160,7 +160,7 @@ const CapstoneScreen: React.FC = () => {
               key={index}
               index={index}
               card={project}
-              onPressSeeMore={() => router.push(`./projectPage/${project.id}`)}
+              onPressSeeMore={() => router.push(`./(projectPage)/${project.id}`)}
             />
           );
 

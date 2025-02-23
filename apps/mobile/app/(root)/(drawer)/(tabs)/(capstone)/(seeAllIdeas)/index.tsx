@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { api } from "../../../../../../lib/trpc-client";
-import IdeaCard from "../(IdeaCard)";
+import IdeaCard from "../(IdeaCard)/idea-card";
 import { router } from "expo-router";
 
 interface Project {

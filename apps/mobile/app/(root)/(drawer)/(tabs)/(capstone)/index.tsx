@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { api } from "../../../../../lib/trpc-client"; // Adjust the path as needed
-import IdeaCard from "./(IdeaCard)";
+import IdeaCard from "./(IdeaCard)/idea-card";
 import TopSection from "./topSection";
 
 interface Project {

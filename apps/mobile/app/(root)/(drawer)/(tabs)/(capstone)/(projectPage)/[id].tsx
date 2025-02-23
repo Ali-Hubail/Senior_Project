@@ -22,6 +22,9 @@ import { authClient } from "@/lib/auth-client";
 import { useState } from "react";
 
 export default function IdeaPage() {
+    const utils = api.useUtils();
+    utils.capstone.getAllIdeas.refetch(); // Refresh the ideas list
+    utils.capstone.getUserStatus.refetch(); // Refresh the user status
 
     interface Project {
         id: string;

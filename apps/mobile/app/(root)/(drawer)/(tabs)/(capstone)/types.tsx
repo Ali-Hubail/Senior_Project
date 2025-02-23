@@ -4,3 +4,9 @@ export interface Member {
   role: string;
   major: string | null;
 }
+
+export interface TeamCardProps {
+  ideaId: string;
+  title: string;
+  description: string;
+}

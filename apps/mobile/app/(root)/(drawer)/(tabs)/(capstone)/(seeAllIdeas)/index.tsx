@@ -46,6 +46,10 @@ const getStudentColor = (memberIndex: string): string => {
 };
 
 const SeeAllIdeas: React.FC = () => {
+  const utils = api.useUtils();
+  utils.capstone.getAllIdeas.refetch(); // Refresh the ideas list
+  utils.capstone.getUserStatus.refetch(); // Refresh the user status
+  
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
 

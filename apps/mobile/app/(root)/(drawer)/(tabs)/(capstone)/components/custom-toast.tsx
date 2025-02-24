@@ -51,7 +51,7 @@ const CustomToast = ({ visible, message, duration = 3000, onHide }: CustomToastP
 const styles = StyleSheet.create({
     toastContainer: {
         position: 'absolute',
-        top: '30%',
+        top: '3%',
         alignSelf: 'center',
         width: '90%',
         backgroundColor: 'rgba(0, 0, 0, 0.8)',

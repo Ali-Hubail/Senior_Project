@@ -24,6 +24,7 @@ import ProjectPageTabs from "../components/project-tabs";
 import ProjectDetails from "../components/project-details";
 import MembersDetails from "../components/members-details";
 import ActionButton from "../components/action-button";
+import CustomToast from "../components/custom-toast";
 
 export default function IdeaPage() {
   const utils = api.useUtils();
@@ -41,8 +42,8 @@ export default function IdeaPage() {
   const { data: session } = authClient.useSession();
   const userId = session!.user!.id;
 
-  const [modalVisible, setModalVisible] = useState(false); // Controls the modal visibility
-  const [modalMessage, setModalMessage] = useState(""); // Stores success/error message
+  const [toastVisible, setToastVisible] = useState(false); // Controls the modal visibility
+  const [toastMessage, setToastMessage] = useState(""); // Stores success/error message
 
   const {
     data: apiData_project,
@@ -137,9 +138,9 @@ export default function IdeaPage() {
         break;
     }
 
-    setModalMessage(message);
-    setModalVisible(true);
-    setTimeout(() => setModalVisible(false), 3500);
+    setToastMessage(message);
+    setToastVisible(true);
+    setTimeout(() => setToastVisible(false), 3500);
   };
 
   if (isLoading_project || isLoading_members) {
@@ -185,74 +186,68 @@ export default function IdeaPage() {
   }
 
   const handleLeave = () => {
-
+    setToastMessage("Leaving the team...");
+    setToastVisible(true);
+    setTimeout(() => setToastVisible(false), 3500);
+    
   } 
 
-  if (userType() === "owner") { 
-    return (
-      <View>
-        <ScrollView className="bg-white shadow-md">
-          {/* Tabs Container */}
-          <ProjectPageTabs activeTab={activeTab} setActiveTab={setActiveTab}/>
+  const content = () => {
+    if (userType() === "owner") { 
+      return (
+        <View>
+          <ScrollView className="bg-white shadow-md">
+            {/* Tabs Container */}
+            <ProjectPageTabs activeTab={activeTab} setActiveTab={setActiveTab}/>
+            
+            {/* Project Details */}
+            <ProjectDetails project={project}/>
+            <ActionButton onPress={handleModify} userStatus="owner"/>
+  
+            {/* Members Details */}
+            <MembersDetails ideaID={id.toString()} members={members}/>
+          </ScrollView>
+        </View>
+      );
+    } else if (userType() === "member") {
+      return (
+        <View>
+          <ScrollView className="bg-white shadow-md">
+            {/* Project Details */}
+            <ProjectDetails project={project}/>
+            {/* Members Details */}
+            <MembersDetails members={members}/>
+            <ActionButton onPress={handleLeave} userStatus="member"/>
+          </ScrollView>
+        </View>
+      );
+    } else {
+      return (
+        <View>
+          <ScrollView className="bg-white shadow-md">
           
-          {/* Project Details */}
-          <ProjectDetails project={project}/>
-          <ActionButton onPress={handleModify} userStatus="owner"/>
-
-          {/* Members Details */}
-          <MembersDetails ideaID={id.toString()} members={members}/>
-        </ScrollView>
-
-        <Modal visible={modalVisible} transparent animationType="fade">
-          <View className="flex-1 justify-center items-center bg-black/50">
-            <View className="bg-white p-5 rounded-lg items-center shadow-lg">
-              <Text className="text-lg font-bold mb-2">{modalMessage}</Text>
-            </View>
-          </View>
-        </Modal>
-      </View>
-    );
-  } else if (userType() === "member") {
-    return (
-      <View>
-        <ScrollView className="bg-white shadow-md">
-          {/* Project Details */}
-          <ProjectDetails project={project}/>
-          {/* Members Details */}
-          <MembersDetails members={members}/>
-          <ActionButton onPress={handleLeave} userStatus="member"/>
-        </ScrollView>
-
-        <Modal visible={modalVisible} transparent animationType="fade">
-          <View className="flex-1 justify-center items-center bg-black/50">
-            <View className="bg-white p-5 rounded-lg items-center shadow-lg">
-              <Text className="text-lg font-bold mb-2">{modalMessage}</Text>
-            </View>
-          </View>
-        </Modal>
-      </View>
-    );
-  } else {
-    return (
-      <View>
-        <ScrollView className="bg-white shadow-md">
-          {/* Project Details */}
-          <ProjectDetails project={project}/>
-          {/* Members Details */}
-          <MembersDetails members={members}/>
-          <ActionButton onPress={requestToJoin} userStatus="quest" full={full}/>
-        </ScrollView>
-
-        <Modal visible={modalVisible} transparent animationType="fade">
-          <View className="flex-1 justify-center items-center bg-black/50">
-            <View className="bg-white p-5 rounded-lg items-center shadow-lg">
-              <Text className="text-lg font-bold mb-2">{modalMessage}</Text>
-            </View>
-          </View>
-        </Modal>
-      </View>
-    );
+            {/* Project Details */}
+            <ProjectDetails project={project}/>
+            {/* Members Details */}
+            <MembersDetails members={members}/>
+            <ActionButton onPress={requestToJoin} userStatus="quest" full={full}/>
+          </ScrollView>
+        </View>
+      );
+    }
   }
+
+  return (
+    <View style={{ flex: 1 }}>
+      {content()}
+      <CustomToast
+        visible={toastVisible}
+        message={toastMessage}
+        duration={3500}
+        onHide={() => setToastVisible(false)}
+      />
+    </View>
+  );
 }
 
 

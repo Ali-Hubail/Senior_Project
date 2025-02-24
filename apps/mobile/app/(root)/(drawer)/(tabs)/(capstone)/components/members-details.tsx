@@ -35,8 +35,6 @@ export default function MembersDetails({
 
   const removeConfirmation = () => {
     setModalVisible(false);
-    console.log("ideaID: ", ideaID);
-    console.log("memberID: ", memberID);
     removeMember({ capstoneId: ideaID!, userId: memberID });
   };
 

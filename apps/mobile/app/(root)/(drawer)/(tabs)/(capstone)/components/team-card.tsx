@@ -43,7 +43,9 @@ export default function TeamCard({ userType }: { userType: string }) {
       <View className="flex-row">
         {/* Image */}
         <Image
-          source={require("@/assets/images/ME_2.png")}
+          source={{
+            uri: "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+          }}
           className="w-32 h-32 rounded-lg mr-4 mt-5"
         />
 
@@ -78,7 +80,9 @@ export default function TeamCard({ userType }: { userType: string }) {
       <View className="flex-row">
         {/* Image */}
         <Image
-          source={require("@/assets/images/ME_2.png")}
+          source={{
+            uri: "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+          }}
           className="w-32 h-32 rounded-lg mr-4 mt-5"
         />
 

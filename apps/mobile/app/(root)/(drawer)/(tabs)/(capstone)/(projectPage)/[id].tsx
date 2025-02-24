@@ -192,7 +192,7 @@ export default function IdeaPage() {
           <ActionButton onPress={requestToJoin} userStatus="owner"/>
 
           {/* Members Details */}
-          <MembersDetails ideaID={id.toString()} userStatus="owner" members={members}/>
+          <MembersDetails ideaID={id.toString()} members={members}/>
         </ScrollView>
 
         <Modal visible={modalVisible} transparent animationType="fade">
@@ -211,7 +211,7 @@ export default function IdeaPage() {
           {/* Project Details */}
           <ProjectDetails project={project}/>
           {/* Members Details */}
-          <MembersDetails userStatus="member" members={members}/>
+          <MembersDetails members={members}/>
           <ActionButton onPress={requestToJoin} userStatus="member"/>
         </ScrollView>
 
@@ -231,7 +231,7 @@ export default function IdeaPage() {
           {/* Project Details */}
           <ProjectDetails project={project}/>
           {/* Members Details */}
-          <MembersDetails userStatus="guest" members={members}/>
+          <MembersDetails members={members}/>
           <ActionButton onPress={requestToJoin} userStatus="quest" full={full}/>
         </ScrollView>
 

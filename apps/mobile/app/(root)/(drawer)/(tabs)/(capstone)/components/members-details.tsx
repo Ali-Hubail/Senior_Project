@@ -3,10 +3,14 @@ import MemberGrid from "./members-grid";
 import { Member } from "../types";
 
 
-export default function MembersDetails({members, userStatus, ideaID}: {members: Member[], userStatus:string, ideaID?: string}) {
+export default function MembersDetails({members, ideaID}: {members: Member[], ideaID?: string}) {
 
     const totalSlots = 6;
     const filledSlots = members?.length;
+
+    const handleRemove = (userID: string) => {
+        console.log("Remove user with ID: ", userID);
+    };
 
     const getStudentColor = (memberIndex: string): string => {
         const parsedIndex = parseInt(memberIndex, 10); // Convert string to number
@@ -43,9 +47,12 @@ export default function MembersDetails({members, userStatus, ideaID}: {members: 
                     </Text>
                 </View>
             </View>
-            <View className="flex">
+            {ideaID && (
+                <MemberGrid onPress={handleRemove} members={members} />
+            )}
+            {!ideaID && (
                 <MemberGrid members={members} />
-            </View>
+            )}
         </View>
     )
 }

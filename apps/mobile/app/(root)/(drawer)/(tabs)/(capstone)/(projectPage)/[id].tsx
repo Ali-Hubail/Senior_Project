@@ -211,9 +211,6 @@ export default function IdeaPage() {
               {/* Project Details */}
               <ProjectDetails project={project} />
               <ActionButton onPress={handleModify} userStatus="owner" />
-
-              {/* Members Details */}
-              <MembersDetails ideaID={id.toString()} members={members} />
             </ScrollView>
           </View>
         );

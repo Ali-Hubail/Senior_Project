@@ -13,7 +13,7 @@ export default function ActionButton({
 }: ActionButtonProps) {
   if (userStatus === "owner") {
     return (
-      <View className="flex items-center justify-center ml-6 mr-6 mt-2">
+      <View className="flex items-center justify-center ml-6 mr-6 mt-2 mb-5">
         <TouchableOpacity
           className="bg-slate-500 w-full py-3 rounded-full flex items-center"
           onPress={onPress}

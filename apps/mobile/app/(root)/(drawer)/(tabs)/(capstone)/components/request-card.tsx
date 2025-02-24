@@ -25,8 +25,8 @@ const RequestCard = ({
     onSuccess: (response) => {
       if (response.status === "error") {
       } else if (response.status === "success") {
-        utils.capstone.getIdeaMembers.refetch(request.id);
-        utils.capstone.getMembershipRequests.refetch(request.id);
+        utils.capstone.getIdeaMembers.refetch(ideaID);
+        utils.capstone.getMembershipRequests.refetch(ideaID);
       }
     },
     onError: () => {},
@@ -40,8 +40,8 @@ const RequestCard = ({
     onSuccess: (response) => {
       if (response.status === "error") {
       } else if (response.status === "success") {
-        utils.capstone.getIdeaMembers.refetch(request.id);
-        utils.capstone.getMembershipRequests.refetch(request.id);
+        utils.capstone.getIdeaMembers.refetch(ideaID);
+        utils.capstone.getMembershipRequests.refetch(ideaID);
       }
     },
     onError: () => {},

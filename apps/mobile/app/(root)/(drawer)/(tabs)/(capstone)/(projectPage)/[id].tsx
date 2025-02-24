@@ -180,6 +180,14 @@ export default function IdeaPage() {
     return false;
   }
 
+  const handleModify = () => {
+
+  }
+
+  const handleLeave = () => {
+
+  } 
+
   if (userType() === "owner") { 
     return (
       <View>
@@ -189,7 +197,7 @@ export default function IdeaPage() {
           
           {/* Project Details */}
           <ProjectDetails project={project}/>
-          <ActionButton onPress={requestToJoin} userStatus="owner"/>
+          <ActionButton onPress={handleModify} userStatus="owner"/>
 
           {/* Members Details */}
           <MembersDetails ideaID={id.toString()} members={members}/>
@@ -212,7 +220,7 @@ export default function IdeaPage() {
           <ProjectDetails project={project}/>
           {/* Members Details */}
           <MembersDetails members={members}/>
-          <ActionButton onPress={requestToJoin} userStatus="member"/>
+          <ActionButton onPress={handleLeave} userStatus="member"/>
         </ScrollView>
 
         <Modal visible={modalVisible} transparent animationType="fade">

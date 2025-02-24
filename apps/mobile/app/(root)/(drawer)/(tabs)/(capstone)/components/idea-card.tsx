@@ -7,7 +7,6 @@ interface IdeaCardProps {
     title: string;
     description: string;
     image: string;
-    majors: string[];
     majorColor: string;
     seats: string;
     seatsColor: string;
@@ -20,8 +19,6 @@ export default function IdeaCard({
   card,
   onPressSeeMore,
 }: IdeaCardProps) {
-  const majors = card.majors;
-
   function majorColor(major: string): string {
     if (major === "ME") {
       return card.majorColor;
@@ -67,18 +64,6 @@ export default function IdeaCard({
       </View>
 
       {/* Major Label */}
-
-      <View className="flex-row absolute top-2 right-2 space-x-2">
-        {majors.map((major, index) => (
-          <View
-            key={index}
-            className="py-1 px-2 rounded ml-1"
-            style={{ backgroundColor: majorColor(major) }}
-          >
-            <Text className="text-white text-s">{major}</Text>
-          </View>
-        ))}
-      </View>
     </View>
   );
 }

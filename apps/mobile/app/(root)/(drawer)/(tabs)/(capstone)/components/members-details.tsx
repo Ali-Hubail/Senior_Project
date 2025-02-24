@@ -1,16 +1,67 @@
 import { View, Text, TouchableOpacity } from "react-native";
 import MemberGrid from "./members-grid";
 import { Member } from "../types";
+import CustomModal from "./custom-modal";
+import { useState } from "react";
+import CustomToast from "./custom-toast";
+import { api } from "@/lib/trpc-client";
+import { router } from "expo-router";
 
 
 export default function MembersDetails({members, ideaID}: {members: Member[], ideaID?: string}) {
 
+    const utils = api.useUtils();
+
     const totalSlots = 6;
     const filledSlots = members?.length;
 
+    const [modalVisible, setModalVisible] = useState(false);
+
+    const [toastVisible, setToastVisible] = useState(false); 
+    const [toastMessage, setToastMessage] = useState("");
+
+    const [memberID, setMemberID] = useState("");   
+
     const handleRemove = (userID: string) => {
-        console.log("Remove user with ID: ", userID);
+        setMemberID(userID);
+        setModalVisible(true);
     };
+
+    const modalMessage = "Are you sure you want to remove this member?";
+
+    const removeConfirmation = () => {
+        setModalVisible(false);
+        console.log("ideaID: ", ideaID);    
+        console.log("memberID: ", memberID);
+        removeMember({capstoneId: ideaID!, userId: memberID});
+    };
+
+    const {
+        mutate: removeMember,
+        data: apiData_removeMember,
+        isPending: isLoading_removeMember,
+        isError: isError_removeMember,
+    } = api.capstone.removeMember.useMutation({
+        onSuccess: (response) => {
+            if(response.status === "error") {
+                setToastMessage("❌ Failed to remove member");
+                setToastVisible(true);
+                setTimeout(() => setToastVisible(false), 3000);
+            }
+            else if (response.status === "success") {
+                utils.capstone.getAllIdeas.refetch();
+                utils.capstone.getIdeaMembers.refetch(ideaID);
+                setToastMessage("✅ Member removed successfully!");
+                setToastVisible(true);
+                setTimeout(() => setToastVisible(false), 3000);
+            }
+        },
+        onError: () => {
+            setToastMessage("❌ Failed to remove member");
+            setToastVisible(true);
+            setTimeout(() => setToastVisible(false), 3000);
+        },
+    });
 
     const getStudentColor = (memberIndex: string): string => {
         const parsedIndex = parseInt(memberIndex, 10); // Convert string to number
@@ -32,7 +83,7 @@ export default function MembersDetails({members, ideaID}: {members: Member[], id
     };
 
     return (
-        <View className="">
+        <View style={{ flex: 1 }}>
             <View className="flex-row items-center justify-between px-6">
                 <Text className="text-lg text-center font-bold mb-2">Our Team</Text>
                 <View
@@ -48,11 +99,21 @@ export default function MembersDetails({members, ideaID}: {members: Member[], id
                 </View>
             </View>
             {ideaID && (
-                <MemberGrid onPress={handleRemove} members={members} />
+                <View>
+                    <MemberGrid onPress={handleRemove} members={members} />
+                    <CustomModal message={modalMessage} modalVisible={modalVisible} setModalVisible={setModalVisible} onConfirm={removeConfirmation}/>
+                </View>
+                
             )}
             {!ideaID && (
                 <MemberGrid members={members} />
             )}
+            <CustomToast
+                visible={toastVisible}
+                message={toastMessage}
+                duration={3500}
+                onHide={() => setToastVisible(false)}
+            />
         </View>
     )
 }

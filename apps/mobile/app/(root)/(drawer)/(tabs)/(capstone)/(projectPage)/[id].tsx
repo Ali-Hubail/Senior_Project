@@ -30,8 +30,7 @@ import { blue } from "react-native-reanimated/lib/typescript/Colors";
 
 export default function IdeaPage() {
   const utils = api.useUtils();
-  utils.capstone.getAllIdeas.refetch(); // Refresh the ideas list
-  utils.capstone.getUserStatus.refetch(); // Refresh the user status
+  
   const [activeTab, setActiveTab] = useState("Project Details");
 
   interface Project {
@@ -52,6 +51,12 @@ export default function IdeaPage() {
     isPending: isLoading_project,
     isError: isError_project,
   } = api.capstone.getIdeaById.useQuery(id.toString());
+
+  // Refresh the ideas list and user status once the idea is successfully fetched
+  if (apiData_project) {
+    utils.capstone.getAllIdeas.refetch(true);
+    utils.capstone.getUserStatus.refetch(userId);
+  }
   const {
     data: apiData_members,
     isPending: isLoading_members,
@@ -170,7 +175,7 @@ export default function IdeaPage() {
   }
 
   const userType = () => {
-    if (apiData_owner!.id === project.id) {
+    if (apiData_owner?.id === project.id) {
       return "owner";
     } else if (isMember(userId, members)) {
       return "member";

@@ -25,6 +25,8 @@ import ProjectDetails from "../components/project-details";
 import MembersDetails from "../components/members-details";
 import ActionButton from "../components/action-button";
 import CustomToast from "../components/custom-toast";
+import RequestCard from "../components/request-card";
+import { blue } from "react-native-reanimated/lib/typescript/Colors";
 
 export default function IdeaPage() {
   const utils = api.useUtils();
@@ -60,6 +62,11 @@ export default function IdeaPage() {
     isPending: isLoading_owner,
     isError: isError_owner,
   } = api.capstone.getOwnerIdea.useQuery(userId.toString());
+  const {
+    data: apiData_requests,
+    isPending: isLoading_requests,
+    isError: isError_requests,
+  } = api.capstone.getMembershipRequests.useQuery(id.toString());
 
   const project: Project = apiData_project?.[0]!;
   const members: Member[] = apiData_members?.map((memmber: Member) => ({
@@ -170,7 +177,7 @@ export default function IdeaPage() {
     } else {
       return "guest";
     }
-  }
+  };
 
   function isMember(id: string, members: Member[]): boolean {
     for (let i = 0; i < members.length; i++) {
@@ -181,43 +188,83 @@ export default function IdeaPage() {
     return false;
   }
 
-  const handleModify = () => {
-
-  }
+  const handleModify = () => {};
 
   const handleLeave = () => {
     setToastMessage("Leaving the team...");
     setToastVisible(true);
     setTimeout(() => setToastVisible(false), 3500);
-    
-  } 
+  };
 
   const content = () => {
-    if (userType() === "owner") { 
-      return (
-        <View>
-          <ScrollView className="bg-white shadow-md">
-            {/* Tabs Container */}
-            <ProjectPageTabs activeTab={activeTab} setActiveTab={setActiveTab}/>
-            
-            {/* Project Details */}
-            <ProjectDetails project={project}/>
-            <ActionButton onPress={handleModify} userStatus="owner"/>
-  
-            {/* Members Details */}
-            <MembersDetails ideaID={id.toString()} members={members}/>
-          </ScrollView>
-        </View>
-      );
+    if (userType() === "owner") {
+      if (activeTab === "Project Details") {
+        return (
+          <View>
+            <ScrollView className="bg-white shadow-md">
+              {/* Tabs Container */}
+              <ProjectPageTabs
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+              />
+
+              {/* Project Details */}
+              <ProjectDetails project={project} />
+              <ActionButton onPress={handleModify} userStatus="owner" />
+
+              {/* Members Details */}
+              <MembersDetails ideaID={id.toString()} members={members} />
+            </ScrollView>
+          </View>
+        );
+      } else {
+        return (
+          <View className="h-full">
+            <ScrollView className="bg-white shadow-md">
+              {/* Tabs Container */}
+              <ProjectPageTabs
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+              />
+
+              {/* Members Details */}
+              <MembersDetails ideaID={id.toString()} members={members} />
+              <View className="flex-row items-center justify-between px-6">
+                <Text className="text-lg text-center font-bold mb-2">
+                  Membership Requests
+                </Text>
+                <View
+                  className="h-8  rounded-full flex items-center justify-center bg-green-500 "
+                  style={{
+                    paddingHorizontal: 10, // optional, for better spacing
+                  }}
+                >
+                  <Text className="text-white font-bold text-lg">
+                    {apiData_requests?.length}
+                  </Text>
+                </View>
+              </View>
+
+              {apiData_requests?.map((request) => (
+                <RequestCard
+                  key={request.id}
+                  request={request}
+                  ideaID={id.toString()}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        );
+      }
     } else if (userType() === "member") {
       return (
         <View>
           <ScrollView className="bg-white shadow-md">
             {/* Project Details */}
-            <ProjectDetails project={project}/>
+            <ProjectDetails project={project} />
             {/* Members Details */}
-            <MembersDetails members={members}/>
-            <ActionButton onPress={handleLeave} userStatus="member"/>
+            <MembersDetails members={members} />
+            <ActionButton onPress={handleLeave} userStatus="member" />
           </ScrollView>
         </View>
       );
@@ -225,17 +272,20 @@ export default function IdeaPage() {
       return (
         <View>
           <ScrollView className="bg-white shadow-md">
-          
             {/* Project Details */}
-            <ProjectDetails project={project}/>
+            <ProjectDetails project={project} />
             {/* Members Details */}
-            <MembersDetails members={members}/>
-            <ActionButton onPress={requestToJoin} userStatus="quest" full={full}/>
+            <MembersDetails members={members} />
+            <ActionButton
+              onPress={requestToJoin}
+              userStatus="quest"
+              full={full}
+            />
           </ScrollView>
         </View>
       );
     }
-  }
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -249,5 +299,3 @@ export default function IdeaPage() {
     </View>
   );
 }
-
-

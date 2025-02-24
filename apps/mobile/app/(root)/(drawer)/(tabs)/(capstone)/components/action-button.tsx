@@ -10,7 +10,7 @@ export default function ActionButton({ onPress, userStatus, full }: ActionButton
 
     if (userStatus === "owner") {
         return (
-            <View className="flex items-center justify-center ml-6 mr-6 mt-2">
+            <View className="flex items-center justify-center ml-6 mr-6 mt-2 mb-2">
                 <TouchableOpacity
                     className="bg-slate-500 w-full py-3 rounded-full flex items-center"
                     onPress={onPress}
@@ -22,7 +22,7 @@ export default function ActionButton({ onPress, userStatus, full }: ActionButton
     }
     else if (userStatus === "member") {
         return (
-            <View className="flex items-center justify-center ml-6 mr-6 mt-2">
+            <View className="flex items-center justify-center ml-6 mr-6 mt-2 mb-2">
                 <TouchableOpacity
                     className="bg-[#B71C1C] w-full py-3 rounded-full flex items-center"
                     onPress={onPress}
@@ -35,7 +35,7 @@ export default function ActionButton({ onPress, userStatus, full }: ActionButton
     else {
         return (
 
-            <View className="flex items-center justify-center ml-6 mr-6 mt-2">
+            <View className="flex items-center justify-center ml-6 mr-6 mt-2 mb-2">
                 {!full! && (
                     <TouchableOpacity
                         className="bg-green-500 w-full py-3 rounded-full flex items-center"

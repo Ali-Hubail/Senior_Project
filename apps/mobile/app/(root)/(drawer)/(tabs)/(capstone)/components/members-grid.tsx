@@ -18,7 +18,7 @@ export default function MemberGrid({ members, onPress }: { members: Member[], on
                     {member.name !== "Remain..." ? (
                         <MemberCard onPress={onPress} member={member} />
                     ) : (
-                        <View className="bg-white shadow-lg rounded-xl items-center justify-center p-4 h-64 w-full">
+                        <View className="bg-white shadow-lg rounded-xl items-center justify-center p-4 h-60 w-full">
                             <Text className="text-lg font-bold text-black">Remain...</Text>
                         </View>
                     )}

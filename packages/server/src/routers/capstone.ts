@@ -641,7 +641,7 @@ const teamHelpers = {
         const existingRequest = await ctx.db
         .select({ count: sql`COUNT(*)`.as("count") })
         .from(capstoneMembershipRequest)
-        .where(sql`${capstoneMembershipRequest.user_id} = ${userId} AND ${capstoneMembershipRequest.capstone_id} = ${ideaId}`)
+        .where(sql`${capstoneMembershipRequest.user_id} = ${userId} AND ${capstoneMembershipRequest.capstone_id} = ${ideaId} AND ${capstoneMembershipRequest.status} = 'pending'`)
         .execute();
 
     return (existingRequest[0] as { count: number }).count > 0 ? { status: "already_requested" } : null;

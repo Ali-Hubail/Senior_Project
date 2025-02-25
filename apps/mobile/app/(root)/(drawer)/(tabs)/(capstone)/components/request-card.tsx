@@ -1,5 +1,7 @@
 import { View, Text, Image, TouchableOpacity } from "react-native";
 import { api } from "@/lib/trpc-client";
+import { useEffect } from "react";
+import { set } from "react-hook-form";
 
 interface Request {
   id: string;
@@ -9,9 +11,17 @@ interface Request {
   requested_at: Date;
 }
 const RequestCard = ({
+  setModalVisible,
+  setToastMessage,
+  setToastVisible,
+  rejectConfirmed,
   request,
   ideaID,
 }: {
+  setModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
+  setToastMessage: React.Dispatch<React.SetStateAction<string>>;
+  setToastVisible: React.Dispatch<React.SetStateAction<boolean>>;
+  rejectConfirmed: boolean;
   request: Request;
   ideaID: string;
 }) => {
@@ -24,7 +34,13 @@ const RequestCard = ({
   } = api.capstone.approveRequest.useMutation({
     onSuccess: (response) => {
       if (response.status === "error") {
+        setToastMessage("❌ Failed to accept member");
+        setToastVisible(true);
+        setTimeout(() => setToastVisible(false), 2000);
       } else if (response.status === "success") {
+        setToastMessage("✅ Member accepted successfully");
+        setToastVisible(true);
+        setTimeout(() => setToastVisible(false), 2000);
         utils.capstone.getIdeaMembers.refetch(ideaID);
         utils.capstone.getMembershipRequests.refetch(ideaID);
       }
@@ -39,7 +55,13 @@ const RequestCard = ({
   } = api.capstone.rejectRequest.useMutation({
     onSuccess: (response) => {
       if (response.status === "error") {
+        setToastMessage("❌ Failed to reject member");
+        setToastVisible(true);
+        setTimeout(() => setToastVisible(false), 2000);
       } else if (response.status === "success") {
+        setToastMessage("✅ Member rejected successfully");
+        setToastVisible(true);
+        setTimeout(() => setToastVisible(false), 2000);
         utils.capstone.getIdeaMembers.refetch(ideaID);
         utils.capstone.getMembershipRequests.refetch(ideaID);
       }
@@ -52,6 +74,14 @@ const RequestCard = ({
   function onReject(userIid: string, ideaId: string) {
     rejectMember({ capstoneId: ideaID!, userId: request.id });
   }
+
+  useEffect(() => {
+    if (rejectConfirmed) {
+      onReject(request.id, ideaID);
+    }
+  }
+  , [rejectConfirmed]);
+
   return (
     <View className="bg-white flex-row items-center p-4 pr-0 rounded-lg shadow-md m-5 mt-0">
       {/* Profile Image */}
@@ -76,7 +106,7 @@ const RequestCard = ({
 
       <TouchableOpacity
         className="bg-red-500 px-4 py-2 rounded-lg mr-5"
-        onPress={() => onReject(request.id, ideaID)}
+        onPress={() => setModalVisible(true)}
       >
         <Text className="text-white font-semibold">Reject</Text>
       </TouchableOpacity>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -32,6 +32,7 @@ interface IdeaCardProps {
 }
 
 const CapstoneScreen: React.FC = () => {
+  const utils = api.useUtils();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("Projects");
   const {
@@ -39,6 +40,14 @@ const CapstoneScreen: React.FC = () => {
     isPending: isLoading,
     isError,
   } = api.capstone.getAllIdeas.useQuery(true);
+
+  useEffect(() => {
+    if (apiData) {
+      utils.capstone.getIdeaByUserId.invalidate();
+      utils.capstone.getIdeaMembers.invalidate();
+      utils.capstone.getMembershipRequests.invalidate();
+    }
+  }, [apiData]);
 
   // Handle the case where `apiData` might be undefined
   /**

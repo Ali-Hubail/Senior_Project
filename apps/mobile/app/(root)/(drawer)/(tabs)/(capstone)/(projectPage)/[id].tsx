@@ -19,7 +19,7 @@ import { Member } from "../types";
 import MemberCard from "../components/member-card";
 import MemberGrid from "../components/members-grid";
 import { authClient } from "@/lib/auth-client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ProjectPageTabs from "../components/project-tabs";
 import ProjectDetails from "../components/project-details";
 import MembersDetails from "../components/members-details";
@@ -52,11 +52,12 @@ export default function IdeaPage() {
     isError: isError_project,
   } = api.capstone.getIdeaById.useQuery(id.toString());
 
-  // Refresh the ideas list and user status once the idea is successfully fetched
-  if (apiData_project) {
-    utils.capstone.getAllIdeas.refetch(true);
-    utils.capstone.getUserStatus.refetch(userId);
-  }
+  useEffect(() => {
+      if (apiData_project) {
+        utils.capstone.getAllIdeas.refetch(true);
+        utils.capstone.getUserStatus.refetch(userId);
+      }
+    }, [apiData_project]);
   const {
     data: apiData_members,
     isPending: isLoading_members,
@@ -193,7 +194,9 @@ export default function IdeaPage() {
     return false;
   }
 
-  const handleModify = () => {};
+  const handleModify = () => {
+    router.push("../(postIdea)");
+  };
 
   const handleLeave = () => {
     setToastMessage("Leaving the team...");

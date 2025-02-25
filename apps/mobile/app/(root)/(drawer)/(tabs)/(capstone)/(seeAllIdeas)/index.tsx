@@ -11,6 +11,7 @@ import { Feather } from "@expo/vector-icons";
 import { api } from "../../../../../../lib/trpc-client";
 import IdeaCard from "../components/idea-card";
 import { router } from "expo-router";
+import { authClient } from "@/lib/auth-client";
 
 interface Project {
   id: string;
@@ -46,9 +47,11 @@ const getStudentColor = (memberIndex: string): string => {
 };
 
 const SeeAllIdeas: React.FC = () => {
+  const { data: session } = authClient.useSession();
+  const userId = session!.user!.id;
   const utils = api.useUtils();
-  utils.capstone.getAllIdeas.refetch(); // Refresh the ideas list
-  utils.capstone.getUserStatus.refetch(); // Refresh the user status
+  utils.capstone.getAllIdeas.refetch(true); // Refresh the ideas list
+  utils.capstone.getUserStatus.refetch(userId); // Refresh the user status
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");

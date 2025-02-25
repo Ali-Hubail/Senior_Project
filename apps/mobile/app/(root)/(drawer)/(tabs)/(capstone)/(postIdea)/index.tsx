@@ -47,14 +47,14 @@ export default function PostIdea() {
             setTimeout(() => {
                 setToastVisible(false);
                 router.push("../");
-            }, 2000);
+            }, 1500);
             setTitle(""); 
             setDescription("");
         },
         onError: (error) => {
             setToastMessage(`❌ Error: ${error.message}`);
             setToastVisible(true);
-            setTimeout(() => setToastVisible(false), 2000);
+            setTimeout(() => setToastVisible(false), 1500);
         }
     });
 
@@ -69,12 +69,12 @@ export default function PostIdea() {
             setTimeout(() => {
                 setToastVisible(false);
                 router.push("../");
-            }, 2000);
+            }, 1500);
         },
         onError: (error) => {
             setToastMessage(`❌ Error: ${error.message}`);
             setToastVisible(true);
-            setTimeout(() => setToastVisible(false), 2000);
+            setTimeout(() => setToastVisible(false), 1500);
         }
     });
 
@@ -182,7 +182,7 @@ export default function PostIdea() {
             <CustomToast
                 visible={toastVisible}
                 message={toastMessage}
-                duration={2000}
+                duration={1500}
                 onHide={() => setToastVisible(false)}
             />
         </View>

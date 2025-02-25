@@ -8,7 +8,7 @@ interface CustomToastProps {
     onHide?: () => void;
 }
 
-const CustomToast = ({ visible, message, duration = 3000, onHide }: CustomToastProps) => {
+const CustomToast = ({ visible, message, duration, onHide }: CustomToastProps) => {
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {

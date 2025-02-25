@@ -27,6 +27,7 @@ import ActionButton from "../components/action-button";
 import CustomToast from "../components/custom-toast";
 import RequestCard from "../components/request-card";
 import { blue } from "react-native-reanimated/lib/typescript/Colors";
+import CustomModal from "../components/custom-modal";
 
 export default function IdeaPage() {
   const utils = api.useUtils();
@@ -45,6 +46,10 @@ export default function IdeaPage() {
 
   const [toastVisible, setToastVisible] = useState(false); // Controls the modal visibility
   const [toastMessage, setToastMessage] = useState(""); // Stores success/error message
+  const [modalVisible, setModalVisible] = useState(false);
+  const modalMessage = "Are you sure you want to reject this request?";
+
+  const [rejectConfirmed, setRejectConfirmed] = useState(false);
 
   const {
     data: apiData_project,
@@ -204,6 +209,11 @@ export default function IdeaPage() {
     setTimeout(() => setToastVisible(false), 3500);
   };
 
+  const rejectConfirmation = () => {
+    setRejectConfirmed(true);
+    setModalVisible(false);
+  }
+
   const content = () => {
     if (userType() === "owner") {
       if (activeTab === "Project Details") {
@@ -252,6 +262,10 @@ export default function IdeaPage() {
 
               {apiData_requests?.map((request) => (
                 <RequestCard
+                  setModalVisible={setModalVisible}
+                  setToastMessage={setToastMessage}
+                  setToastVisible={setToastVisible}
+                  rejectConfirmed={rejectConfirmed}
                   key={request.id}
                   request={request}
                   ideaID={id.toString()}
@@ -295,6 +309,12 @@ export default function IdeaPage() {
   return (
     <View style={{ flex: 1 }}>
       {content()}
+      <CustomModal 
+        message={modalMessage}
+        modalVisible={modalVisible}
+        setModalVisible={setModalVisible}
+        onConfirm={rejectConfirmation}
+      />
       <CustomToast
         visible={toastVisible}
         message={toastMessage}

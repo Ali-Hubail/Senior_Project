@@ -89,12 +89,14 @@ const RequestCard = ({
   , [rejectConfirmed]);
 
   return (
-    <View className="bg-white flex-row items-center p-4 pr-0 rounded-lg shadow-md m-5 mt-0">
+    <View className="bg-white flex-row items-center p-4 pr-0 rounded-lg shadow-md mt-1 mr-5 mb-1 ml-5">
       {/* Profile Image */}
-      <Image
-        source={require("@/assets/images/valorant_promo.png")}
-        className="w-12 h-12 rounded-full mr-4"
-      />
+      <View className="w-12 h-12 border-2 border-green-500 mr-1 rounded-full flex items-center justify-center">
+        <Image
+          source={{ uri: "https://via.placeholder.com/50" }}
+          className="w-12 h-12"
+        />
+      </View>
 
       {/* Student Info */}
       <View className="flex-1">

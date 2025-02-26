@@ -33,7 +33,6 @@ export default function MembersDetails({
   const modalMessage = "Are you sure you want to remove this member?";
 
   const removeConfirmation = () => {
-    setModalVisible(false);
     removeMember({ capstoneId: ideaID!, userId: memberID });
   };
 
@@ -46,12 +45,14 @@ export default function MembersDetails({
     onSuccess: (response) => {
       if (response.status === "error") {
         setToastMessage("❌ Failed to remove member");
+        setModalVisible(false);
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 3000);
       } else if (response.status === "success") {
         utils.capstone.getAllIdeas.refetch();
         utils.capstone.getIdeaMembers.refetch(ideaID);
         setToastMessage("✅ Member removed successfully!");
+        setModalVisible(false);
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 3000);
       }
@@ -102,6 +103,7 @@ export default function MembersDetails({
         <View>
           <MemberGrid onPress={handleRemove} members={members} />
           <CustomModal
+            loading={isLoading_removeMember}
             message={modalMessage}
             modalVisible={modalVisible}
             setModalVisible={setModalVisible}

@@ -11,6 +11,7 @@ interface Request {
   requested_at: Date;
 }
 const RequestCard = ({
+  setModalLoading,
   setModalVisible,
   setToastMessage,
   setToastVisible,
@@ -18,6 +19,7 @@ const RequestCard = ({
   request,
   ideaID,
 }: {
+  setModalLoading: React.Dispatch<React.SetStateAction<boolean>>;
   setModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
   setToastMessage: React.Dispatch<React.SetStateAction<string>>;
   setToastVisible: React.Dispatch<React.SetStateAction<boolean>>;
@@ -56,10 +58,14 @@ const RequestCard = ({
     onSuccess: (response) => {
       if (response.status === "error") {
         setToastMessage("❌ Failed to reject member");
+        setModalVisible(false);
+        setModalLoading(false);
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 2000);
       } else if (response.status === "success") {
         setToastMessage("✅ Member rejected successfully");
+        setModalVisible(false);
+        setModalLoading(false);
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 2000);
         utils.capstone.getIdeaMembers.refetch(ideaID);

@@ -1,11 +1,10 @@
-import { View, Text, TouchableOpacity, Image } from "react-native";
+import { View, Text } from "react-native";
 import MemberGrid from "./members-grid";
 import { Member } from "../types";
 import CustomModal from "./custom-modal";
 import { useState } from "react";
 import CustomToast from "./custom-toast";
 import { api } from "@/lib/trpc-client";
-import { router } from "expo-router";
 
 export default function MembersDetails({
   members,

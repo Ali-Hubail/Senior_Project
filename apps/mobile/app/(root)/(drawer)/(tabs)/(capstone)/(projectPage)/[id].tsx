@@ -3,21 +3,11 @@ import {
   Text,
   ScrollView,
   ActivityIndicator,
-  Image,
-  TouchableOpacity,
-  Modal,
+  RefreshControl,
 } from "react-native";
-import {
-  Link,
-  Redirect,
-  Stack,
-  router,
-  useLocalSearchParams,
-} from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { api } from "../../../../../../lib/trpc-client";
 import { Member } from "../types";
-import MemberCard from "../components/member-card";
-import MemberGrid from "../components/members-grid";
 import { authClient } from "@/lib/auth-client";
 import { useEffect, useState } from "react";
 import ProjectPageTabs from "../components/project-tabs";
@@ -26,12 +16,19 @@ import MembersDetails from "../components/members-details";
 import ActionButton from "../components/action-button";
 import CustomToast from "../components/custom-toast";
 import RequestCard from "../components/request-card";
-import { blue } from "react-native-reanimated/lib/typescript/Colors";
 import CustomModal from "../components/custom-modal";
+import { projectPage_APIs } from "../components/apis";
 
 export default function IdeaPage() {
   const utils = api.useUtils();
-  
+
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await projectPage_APIs(utils);
+    setRefreshing(false);
+  };
+
   const [activeTab, setActiveTab] = useState("Project Details");
 
   interface Project {
@@ -58,11 +55,11 @@ export default function IdeaPage() {
   } = api.capstone.getIdeaById.useQuery(id.toString());
 
   useEffect(() => {
-      if (apiData_project) {
-        utils.capstone.getAllIdeas.refetch(true);
-        utils.capstone.getUserStatus.refetch(userId);
-      }
-    }, [apiData_project]);
+    if (apiData_project) {
+      utils.capstone.getAllIdeas.refetch(true);
+      utils.capstone.getUserStatus.refetch(userId);
+    }
+  }, [apiData_project]);
   const {
     data: apiData_members,
     isPending: isLoading_members,
@@ -212,7 +209,7 @@ export default function IdeaPage() {
   const rejectConfirmation = () => {
     setRejectConfirmed(true);
     setModalVisible(false);
-  }
+  };
 
   const content = () => {
     if (userType() === "owner") {
@@ -308,19 +305,25 @@ export default function IdeaPage() {
 
   return (
     <View style={{ flex: 1 }}>
-      {content()}
-      <CustomModal 
-        message={modalMessage}
-        modalVisible={modalVisible}
-        setModalVisible={setModalVisible}
-        onConfirm={rejectConfirmation}
-      />
-      <CustomToast
-        visible={toastVisible}
-        message={toastMessage}
-        duration={3500}
-        onHide={() => setToastVisible(false)}
-      />
+      <ScrollView
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        {content()}
+        <CustomModal
+          message={modalMessage}
+          modalVisible={modalVisible}
+          setModalVisible={setModalVisible}
+          onConfirm={rejectConfirmation}
+        />
+        <CustomToast
+          visible={toastVisible}
+          message={toastMessage}
+          duration={3500}
+          onHide={() => setToastVisible(false)}
+        />
+      </ScrollView>
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { View, Text, Image, TouchableOpacity } from "react-native";
+import { View, Text, Image, TouchableOpacity, ActivityIndicator } from "react-native";
 import { api } from "@/lib/trpc-client";
 import { useEffect } from "react";
 import { set } from "react-hook-form";
@@ -38,11 +38,11 @@ const RequestCard = ({
       if (response.status === "error") {
         setToastMessage("❌ Failed to accept member");
         setToastVisible(true);
-        setTimeout(() => setToastVisible(false), 2000);
+        setTimeout(() => setToastVisible(false), 3000);
       } else if (response.status === "success") {
         setToastMessage("✅ Member accepted successfully");
         setToastVisible(true);
-        setTimeout(() => setToastVisible(false), 2000);
+        setTimeout(() => setToastVisible(false), 3000);
         utils.capstone.getIdeaMembers.refetch(ideaID);
         utils.capstone.getMembershipRequests.refetch(ideaID);
       }
@@ -61,13 +61,13 @@ const RequestCard = ({
         setModalVisible(false);
         setModalLoading(false);
         setToastVisible(true);
-        setTimeout(() => setToastVisible(false), 2000);
+        setTimeout(() => setToastVisible(false), 3000);
       } else if (response.status === "success") {
         setToastMessage("✅ Member rejected successfully");
         setModalVisible(false);
         setModalLoading(false);
         setToastVisible(true);
-        setTimeout(() => setToastVisible(false), 2000);
+        setTimeout(() => setToastVisible(false), 3000);
         utils.capstone.getIdeaMembers.refetch(ideaID);
         utils.capstone.getMembershipRequests.refetch(ideaID);
       }
@@ -107,7 +107,9 @@ const RequestCard = ({
         className="bg-green-500 px-4 py-2 rounded-lg mr-2"
         onPress={() => onAccept(request.id, ideaID)}
       >
-        <Text className="text-white font-semibold">Accept</Text>
+        <Text className="text-white font-semibold">
+          {isLoading_acceptMember ? <ActivityIndicator /> : "Accept"}
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity

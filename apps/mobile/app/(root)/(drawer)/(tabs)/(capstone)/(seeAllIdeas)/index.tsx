@@ -6,12 +6,14 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { api } from "../../../../../../lib/trpc-client";
 import IdeaCard from "../components/idea-card";
 import { router } from "expo-router";
 import { authClient } from "@/lib/auth-client";
+import { allIdeasPage_APIs } from "../components/apis";
 
 interface Project {
   id: string;
@@ -50,6 +52,14 @@ const SeeAllIdeas: React.FC = () => {
   const { data: session } = authClient.useSession();
   const userId = session!.user!.id;
   const utils = api.useUtils();
+
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await allIdeasPage_APIs(utils);
+    setRefreshing(false);
+  };
+
   utils.capstone.getAllIdeas.refetch(true); // Refresh the ideas list
   utils.capstone.getUserStatus.refetch(userId); // Refresh the user status
 
@@ -124,7 +134,11 @@ const SeeAllIdeas: React.FC = () => {
 
   return (
     <View className="flex-1 bg-gray-100">
-      <ScrollView>
+      <ScrollView
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
         {/* Search Bar */}
         <View className="flex-row items-center bg-white rounded-2xl pr-3 pl-3 pt-2 pb-2 mx-4 mt-4 mb-4">
           <TextInput

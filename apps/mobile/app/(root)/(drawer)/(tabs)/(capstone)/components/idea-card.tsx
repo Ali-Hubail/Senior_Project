@@ -7,7 +7,6 @@ interface IdeaCardProps {
     title: string;
     description: string;
     image: string;
-    majorColor: string;
     seats: string;
     seatsColor: string;
   };

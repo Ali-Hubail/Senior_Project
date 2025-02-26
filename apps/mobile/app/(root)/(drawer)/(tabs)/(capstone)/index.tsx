@@ -4,13 +4,14 @@ import {
   Text,
   ScrollView,
   ActivityIndicator,
-  Image,
   TouchableOpacity,
+  RefreshControl,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { api } from "../../../../../lib/trpc-client"; // Adjust the path as needed
 import IdeaCard from "./components/idea-card";
 import TopSection from "./components/top-section";
+import { mainCapstonPage_APIs } from "./components/apis";
 
 interface Project {
   id: string;
@@ -25,14 +26,21 @@ interface IdeaCardProps {
   title: string;
   description: string;
   image: string;
-  majors: string[];
-  majorColor: string;
+
   seats: string;
   seatsColor: string;
 }
 
 const CapstoneScreen: React.FC = () => {
   const utils = api.useUtils();
+
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await mainCapstonPage_APIs(utils);
+    setRefreshing(false);
+  };
+
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("Projects");
   const {
@@ -80,8 +88,6 @@ const CapstoneScreen: React.FC = () => {
       title: project.title,
       description: project.description,
       image: "https://via.placeholder.com/100", // Static placeholder for the image
-      majors: ["ME", "COE"], // Static placeholder for the major
-      majorColor: "#FEA400", // Static placeholder for the major color
       seats: `${project.number_of_students ?? 0}/6`, // Map `number_of_students`
       seatsColor: getStudentColor(`${project.number_of_students ?? 0}`), // Conditional color
     })) || [];
@@ -148,7 +154,11 @@ const CapstoneScreen: React.FC = () => {
       </View>
 
       {/* Content */}
-      <ScrollView>
+      <ScrollView
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
         {/* Top Section */}
         <TopSection />
 
@@ -169,7 +179,9 @@ const CapstoneScreen: React.FC = () => {
               key={index}
               index={index}
               card={project}
-              onPressSeeMore={() => router.push(`./(projectPage)/${project.id}`)}
+              onPressSeeMore={() =>
+                router.push(`./(projectPage)/${project.id}`)
+              }
             />
           );
 

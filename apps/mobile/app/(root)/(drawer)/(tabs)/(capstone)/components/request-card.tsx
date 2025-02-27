@@ -2,6 +2,7 @@ import { View, Text, Image, TouchableOpacity, ActivityIndicator } from "react-na
 import { api } from "@/lib/trpc-client";
 import { useEffect } from "react";
 import { set } from "react-hook-form";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 interface Request {
   id: string;
@@ -92,10 +93,11 @@ const RequestCard = ({
     <View className="bg-white flex-row items-center p-4 pr-0 rounded-lg shadow-md mt-1 mr-5 mb-1 ml-5">
       {/* Profile Image */}
       <View className="w-12 h-12 border-2 border-green-500 mr-1 rounded-full flex items-center justify-center">
-        <Image
+      <Ionicons name="person" size={24} color="#4CAF50" />
+        {/* <Image
           source={{ uri: "https://via.placeholder.com/50" }}
           className="w-12 h-12"
-        />
+        /> */}
       </View>
 
       {/* Student Info */}

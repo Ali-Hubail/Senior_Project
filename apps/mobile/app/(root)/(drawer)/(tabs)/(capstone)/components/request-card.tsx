@@ -44,8 +44,8 @@ const RequestCard = ({
         setToastMessage("✅ Member accepted successfully");
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 3000);
-        utils.capstone.getIdeaMembers.refetch(ideaID);
-        utils.capstone.getMembershipRequests.refetch(ideaID);
+        utils.capstone.getIdeaMembers.invalidate();
+        utils.capstone.getMembershipRequests.invalidate();
       }
     },
     onError: () => {},
@@ -69,8 +69,8 @@ const RequestCard = ({
         setModalLoading(false);
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 3000);
-        utils.capstone.getIdeaMembers.refetch(ideaID);
-        utils.capstone.getMembershipRequests.refetch(ideaID);
+        utils.capstone.getIdeaMembers.invalidate();
+        utils.capstone.getMembershipRequests.invalidate();
       }
     },
     onError: () => {},

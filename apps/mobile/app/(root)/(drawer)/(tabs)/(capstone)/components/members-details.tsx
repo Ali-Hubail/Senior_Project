@@ -49,8 +49,8 @@ export default function MembersDetails({
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 3000);
       } else if (response.status === "success") {
-        utils.capstone.getAllIdeas.refetch();
-        utils.capstone.getIdeaMembers.refetch(ideaID);
+        utils.capstone.getAllIdeas.invalidate();
+        utils.capstone.getIdeaMembers.invalidate();
         setToastMessage("✅ Member removed successfully!");
         setModalVisible(false);
         setToastVisible(true);

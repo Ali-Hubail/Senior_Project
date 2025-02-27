@@ -17,7 +17,7 @@ import ActionButton from "../components/action-button";
 import CustomToast from "../components/custom-toast";
 import RequestCard from "../components/request-card";
 import CustomModal from "../components/custom-modal";
-import { projectPage_APIs } from "../components/apis";
+import { mainCapstonPage_APIs, projectPage_APIs } from "../apis";
 
 export default function IdeaPage() {
   const utils = api.useUtils();
@@ -56,9 +56,8 @@ export default function IdeaPage() {
   } = api.capstone.getIdeaById.useQuery(id.toString());
 
   useEffect(() => {
-    if (apiData_project) {
-      utils.capstone.getAllIdeas.refetch(true);
-      utils.capstone.getUserStatus.refetch(userId);
+    if (apiData_project || isLoading_project || isError_project) {
+      mainCapstonPage_APIs(utils);
     }
   }, [apiData_project]);
   const {

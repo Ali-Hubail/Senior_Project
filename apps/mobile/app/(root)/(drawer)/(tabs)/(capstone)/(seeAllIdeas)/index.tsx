@@ -13,7 +13,7 @@ import { api } from "../../../../../../lib/trpc-client";
 import IdeaCard from "../components/idea-card";
 import { router } from "expo-router";
 import { authClient } from "@/lib/auth-client";
-import { allIdeasPage_APIs } from "../components/apis";
+import { allIdeasPage_APIs } from "../apis";
 
 interface Project {
   id: string;

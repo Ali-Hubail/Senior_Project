@@ -39,17 +39,24 @@ export default function PostIdea() {
 
     // Mutation to submit the idea
     const { mutate: postIdea, isPending: isLoading_postIdea } = api.capstone.postIdea.useMutation({
-        onSuccess: () => {
-            utils.capstone.getAllIdeas.refetch(true);
-            utils.capstone.getUserStatus.refetch(userId);
-            setToastMessage("✅ Idea created successfully!");
-            setToastVisible(true);
-            setTimeout(() => {
-                setToastVisible(false);
-                router.push("../");
-            }, 1500);
-            setTitle(""); 
-            setDescription("");
+        onSuccess: (response) => {
+            if (response.status === "success") {
+                utils.capstone.getAllIdeas.invalidate();
+                utils.capstone.getUserStatus.invalidate();
+                setToastMessage("✅ Idea created successfully!");
+                setToastVisible(true);
+                setTimeout(() => {
+                    setToastVisible(false);
+                    router.push("../");
+                }, 1500);
+                setTitle(""); 
+                setDescription("");
+            }
+            else{
+                setToastMessage("❌ Error: Idea not created.");
+                setToastVisible(true);
+                setTimeout(() => setToastVisible(false), 1500);
+            }
         },
         onError: (error) => {
             setToastMessage(`❌ Error: ${error.message}`);
@@ -61,9 +68,9 @@ export default function PostIdea() {
     // Mutation to modify an existing idea
     const { mutate: modifyIdea, isPending: isLoading_modifyIdea } = api.capstone.modifyIdea.useMutation({
         onSuccess: () => {
-            utils.capstone.getAllIdeas.refetch(true);
-            utils.capstone.getUserStatus.refetch(userId);
-            utils.capstone.getIdeaById.refetch(apiData_owner!.id);
+            utils.capstone.getAllIdeas.invalidate();
+            utils.capstone.getUserStatus.invalidate();
+            utils.capstone.getIdeaById.invalidate();
             setToastMessage("✅ Idea modified successfully!");
             setToastVisible(true);
             setTimeout(() => {

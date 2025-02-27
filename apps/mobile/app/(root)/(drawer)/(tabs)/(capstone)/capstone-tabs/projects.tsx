@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import TopSection from "../components/top-section";
 import { useEffect, useState } from "react";
-import { mainCapstonPage_APIs } from "../components/apis";
+import { mainCapstonPage_APIs } from "../apis";
 import { api } from "../../../../../../lib/trpc-client";
 import IdeaCard from "../components/idea-card";
 import { router } from "expo-router";

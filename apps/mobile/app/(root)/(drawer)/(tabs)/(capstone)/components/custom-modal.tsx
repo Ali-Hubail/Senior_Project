@@ -8,6 +8,7 @@ import {
 } from "react-native";
 
 interface ModalProps {
+    loading: boolean;
     message: string;
     modalVisible: boolean;
     setModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
@@ -15,6 +16,7 @@ interface ModalProps {
 }
 
 export default function CustomModal({
+    loading,
     message,
     modalVisible,
     setModalVisible,
@@ -34,28 +36,27 @@ export default function CustomModal({
     return (
         <Modal visible={modalVisible} transparent animationType="fade">
             <View className="flex-1 justify-center items-center bg-black/50">
-                <View className="bg-white p-5 rounded-lg items-center shadow-lg">
-                <Text className="text-lg font-bold mb-2">{message}</Text>
-                {/* Adjust container to space buttons */}
-                <View className="flex-row justify-between items-center mt-5 w-full">
-                    <TouchableOpacity
-                    onPress={() => onConfirm()}
-                    className="bg-green-500 px-3 py-1 rounded-lg"
-                    >
-                    <Text className="text-white font-bold">
-                        Confirm
-                    </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                    onPress={onCancel}
-                    className="bg-red-500 px-3 py-1 rounded-lg"
-                    >
-                    <Text className="text-white font-bold">Cancel</Text>
-                    </TouchableOpacity>
-                </View>
+                <View className="bg-white p-5 rounded-lg items-center shadow-lg w-12/12">
+                    <Text className="text-lg font-bold mb-2">{message}</Text>
+                    {/* Adjust container to space buttons */}
+                    <View className="flex-row justify-center items-center mt-5 gap-4">
+                        <TouchableOpacity
+                            onPress={onConfirm}
+                            className="bg-green-500 px-4 py-2 rounded-lg"
+                        >
+                            <Text className="text-white font-bold">
+                                {loading ? <ActivityIndicator /> : "Confirm"}
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            onPress={onCancel}
+                            className="bg-red-500 px-4 py-2 rounded-lg"
+                        >
+                            <Text className="text-white font-bold">Cancel</Text>
+                        </TouchableOpacity>
+                    </View>
                 </View>
             </View>
         </Modal>
-
     )
 }

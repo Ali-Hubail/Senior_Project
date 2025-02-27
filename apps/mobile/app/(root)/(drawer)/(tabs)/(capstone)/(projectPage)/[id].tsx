@@ -44,6 +44,7 @@ export default function IdeaPage() {
   const [toastVisible, setToastVisible] = useState(false); // Controls the modal visibility
   const [toastMessage, setToastMessage] = useState(""); // Stores success/error message
   const [modalVisible, setModalVisible] = useState(false);
+  const [modalLoading, setModalLoading] = useState(false);
   const modalMessage = "Are you sure you want to reject this request?";
 
   const [rejectConfirmed, setRejectConfirmed] = useState(false);
@@ -208,7 +209,8 @@ export default function IdeaPage() {
 
   const rejectConfirmation = () => {
     setRejectConfirmed(true);
-    setModalVisible(false);
+    setModalLoading(true);
+    // setModalVisible(false);
   };
 
   const content = () => {
@@ -261,6 +263,7 @@ export default function IdeaPage() {
 
               {apiData_requests?.map((request) => (
                 <RequestCard
+                  setModalLoading={setModalLoading}
                   setModalVisible={setModalVisible}
                   setToastMessage={setToastMessage}
                   setToastVisible={setToastVisible}
@@ -282,7 +285,11 @@ export default function IdeaPage() {
             <ProjectDetails project={project} />
             {/* Members Details */}
             <MembersDetails members={members} />
-            <ActionButton onPress={handleLeave} userStatus="member" />
+            <ActionButton
+              loading={false}  
+              onPress={handleLeave} 
+              userStatus="member" 
+            />
           </ScrollView>
         </View>
       );
@@ -295,6 +302,7 @@ export default function IdeaPage() {
             {/* Members Details */}
             <MembersDetails members={members} />
             <ActionButton
+              loading={isLoading_requestToJoin}
               onPress={requestToJoin}
               userStatus="quest"
               full={full}
@@ -314,6 +322,7 @@ export default function IdeaPage() {
       >
         {content()}
         <CustomModal
+          loading={modalLoading}
           message={modalMessage}
           modalVisible={modalVisible}
           setModalVisible={setModalVisible}

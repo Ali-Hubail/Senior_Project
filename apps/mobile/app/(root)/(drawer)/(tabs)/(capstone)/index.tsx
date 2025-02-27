@@ -1,195 +1,39 @@
-import { useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  ActivityIndicator,
-  TouchableOpacity,
-  RefreshControl,
-} from "react-native";
-import { useRouter } from "expo-router";
-import { api } from "../../../../../lib/trpc-client"; // Adjust the path as needed
-import IdeaCard from "./components/idea-card";
-import TopSection from "./components/top-section";
-import { mainCapstonPage_APIs } from "./components/apis";
+import { useState } from "react";
+import { View } from "react-native";
+import ProjectsScreen from "./capstone-tabs/projects";
+import TabSwitcher from "./components/Tab-Switcher";
+import CandidatesScreen from "./capstone-tabs/candidates";
 
-interface Project {
-  id: string;
-  title: string;
-  description: string;
-  number_of_students: number | unknown;
-}
-
-// Define the type for the mapped project to be passed to IdeaCard
-interface IdeaCardProps {
-  id: string;
-  title: string;
-  description: string;
-  image: string;
-
-  seats: string;
-  seatsColor: string;
-}
-
-const CapstoneScreen: React.FC = () => {
-  const utils = api.useUtils();
-
-  const [refreshing, setRefreshing] = useState(false);
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await mainCapstonPage_APIs(utils);
-    setRefreshing(false);
-  };
-
-  const router = useRouter();
+export default function CapstoneScreen() {
   const [activeTab, setActiveTab] = useState("Projects");
-  const {
-    data: apiData,
-    isPending: isLoading,
-    isError,
-  } = api.capstone.getAllIdeas.useQuery(true);
 
-  useEffect(() => {
-    if (apiData) {
-      utils.capstone.getIdeaByUserId.invalidate();
-      utils.capstone.getIdeaMembers.invalidate();
-      utils.capstone.getMembershipRequests.invalidate();
-    }
-  }, [apiData]);
-
-  // Handle the case where `apiData` might be undefined
-  /**
-   * Returns the appropriate color based on the number of students.
-   * @param numberOfStudents - The number of students in the project.
-   * @returns A string representing the color.
-   */
-  const getStudentColor = (memberIndex: string): string => {
-    const parsedIndex = parseInt(memberIndex, 10); // Convert string to number
-
-    // Gradient from green to dark red
-    const colors = [
-      "#C7EA46", // Light Green (1/6)
-      "#A3D65C", // Greenish Yellow (2/6)
-      "#F2F273", // Yellow (3/6)
-      "#F2C573", // Orange (4/6)
-      "#EF9A9A", // Light Red (5/6)
-      "#B71C1C", // Dark Red (6/6)
-    ];
-
-    if (parsedIndex >= 1 && parsedIndex <= 6) {
-      return colors[parsedIndex - 1];
-    }
-    return "transparent"; // Default color if out of range
-  };
-
-  const projects: IdeaCardProps[] =
-    apiData?.map((project: Project) => ({
-      id: project.id,
-      title: project.title,
-      description: project.description,
-      image: "https://via.placeholder.com/100", // Static placeholder for the image
-      seats: `${project.number_of_students ?? 0}/6`, // Map `number_of_students`
-      seatsColor: getStudentColor(`${project.number_of_students ?? 0}`), // Conditional color
-    })) || [];
-
-  if (isLoading) {
+  if (activeTab === "Projects") {
     return (
-      <View className="flex-1 justify-center items-center bg-gray-100">
-        <ActivityIndicator size="large" color="#00ff00" />
-        <Text>Loading projects...</Text>
+      <View className="flex-1 bg-gray-100 ">
+        {/* Tabs Container */}
+        <TabSwitcher
+          tabs={["Projects", "Candidates"]}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+        />
+
+        {/* Content */}
+        <ProjectsScreen />
+      </View>
+    );
+  } else {
+    return (
+      <View className="flex-1 bg-gray-100">
+        {/* Tabs Container */}
+        <TabSwitcher
+          tabs={["Projects", "Candidates"]}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+        />
+
+        {/* Content */}
+        <CandidatesScreen />
       </View>
     );
   }
-
-  if (isError) {
-    return (
-      <View className="flex-1 justify-center items-center bg-gray-100">
-        <Text className="text-red-500">
-          Failed to load projects. Please try again later.
-        </Text>
-      </View>
-    );
-  }
-
-  return (
-    <View className="flex-1 bg-gray-100">
-      {/* Header */}
-      {/* Tabs Container */}
-      <View className="flex-row justify-center items-center mt-4 mb-4 border-b border-gray-300">
-        {/* Projects Tab */}
-        <TouchableOpacity
-          onPress={() => setActiveTab("Projects")}
-          className={`flex-1 items-center pb-2 ${
-            activeTab === "Projects"
-              ? "border-b-2 border-[#34A853]"
-              : "border-b border-transparent"
-          }`}
-        >
-          <Text
-            className={`text-2xl font-bold ${
-              activeTab === "Projects" ? "text-[#34A853]" : "text-gray-400"
-            }`}
-          >
-            Projects
-          </Text>
-        </TouchableOpacity>
-
-        {/* Candidates Tab */}
-        <TouchableOpacity
-          onPress={() => setActiveTab("Candidates")}
-          className={`flex-1 items-center pb-2 ${
-            activeTab === "Candidates"
-              ? "border-b-2 border-[#34A853]"
-              : "border-b border-transparent"
-          }`}
-        >
-          <Text
-            className={`text-2xl font-bold ${
-              activeTab === "Candidates" ? "text-[#34A853]" : "text-gray-400"
-            }`}
-          >
-            Candidates
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Content */}
-      <ScrollView
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {/* Top Section */}
-        <TopSection />
-
-        {/* Remaining Members Section */}
-        <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">
-          <Text className="text-lg font-bold">Remain members</Text>
-          <TouchableOpacity
-            onPress={() => router.push("./(capstone)/(seeAllIdeas)")}
-          >
-            <Text className="text-green-600 text-sm">See All</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Remaining Project Cards */}
-        {projects?.map((project, index) => {
-          return (
-            <IdeaCard
-              key={index}
-              index={index}
-              card={project}
-              onPressSeeMore={() =>
-                router.push(`./(projectPage)/${project.id}`)
-              }
-            />
-          );
-
-          return null;
-        })}
-      </ScrollView>
-    </View>
-  );
-};
-
-export default CapstoneScreen;
+}

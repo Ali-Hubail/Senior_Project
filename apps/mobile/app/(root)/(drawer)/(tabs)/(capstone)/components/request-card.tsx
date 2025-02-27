@@ -1,4 +1,4 @@
-import { View, Text, Image, TouchableOpacity } from "react-native";
+import { View, Text, Image, TouchableOpacity, ActivityIndicator } from "react-native";
 import { api } from "@/lib/trpc-client";
 import { useEffect } from "react";
 import { set } from "react-hook-form";
@@ -11,6 +11,7 @@ interface Request {
   requested_at: Date;
 }
 const RequestCard = ({
+  setModalLoading,
   setModalVisible,
   setToastMessage,
   setToastVisible,
@@ -18,6 +19,7 @@ const RequestCard = ({
   request,
   ideaID,
 }: {
+  setModalLoading: React.Dispatch<React.SetStateAction<boolean>>;
   setModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
   setToastMessage: React.Dispatch<React.SetStateAction<string>>;
   setToastVisible: React.Dispatch<React.SetStateAction<boolean>>;
@@ -36,11 +38,11 @@ const RequestCard = ({
       if (response.status === "error") {
         setToastMessage("❌ Failed to accept member");
         setToastVisible(true);
-        setTimeout(() => setToastVisible(false), 2000);
+        setTimeout(() => setToastVisible(false), 3000);
       } else if (response.status === "success") {
         setToastMessage("✅ Member accepted successfully");
         setToastVisible(true);
-        setTimeout(() => setToastVisible(false), 2000);
+        setTimeout(() => setToastVisible(false), 3000);
         utils.capstone.getIdeaMembers.refetch(ideaID);
         utils.capstone.getMembershipRequests.refetch(ideaID);
       }
@@ -56,12 +58,16 @@ const RequestCard = ({
     onSuccess: (response) => {
       if (response.status === "error") {
         setToastMessage("❌ Failed to reject member");
+        setModalVisible(false);
+        setModalLoading(false);
         setToastVisible(true);
-        setTimeout(() => setToastVisible(false), 2000);
+        setTimeout(() => setToastVisible(false), 3000);
       } else if (response.status === "success") {
         setToastMessage("✅ Member rejected successfully");
+        setModalVisible(false);
+        setModalLoading(false);
         setToastVisible(true);
-        setTimeout(() => setToastVisible(false), 2000);
+        setTimeout(() => setToastVisible(false), 3000);
         utils.capstone.getIdeaMembers.refetch(ideaID);
         utils.capstone.getMembershipRequests.refetch(ideaID);
       }
@@ -83,12 +89,14 @@ const RequestCard = ({
   , [rejectConfirmed]);
 
   return (
-    <View className="bg-white flex-row items-center p-4 pr-0 rounded-lg shadow-md m-5 mt-0">
+    <View className="bg-white flex-row items-center p-4 pr-0 rounded-lg shadow-md mt-1 mr-5 mb-1 ml-5">
       {/* Profile Image */}
-      <Image
-        source={require("@/assets/images/valorant_promo.png")}
-        className="w-12 h-12 rounded-full mr-4"
-      />
+      <View className="w-12 h-12 border-2 border-green-500 mr-1 rounded-full flex items-center justify-center">
+        <Image
+          source={{ uri: "https://via.placeholder.com/50" }}
+          className="w-12 h-12"
+        />
+      </View>
 
       {/* Student Info */}
       <View className="flex-1">
@@ -101,7 +109,9 @@ const RequestCard = ({
         className="bg-green-500 px-4 py-2 rounded-lg mr-2"
         onPress={() => onAccept(request.id, ideaID)}
       >
-        <Text className="text-white font-semibold">Accept</Text>
+        <Text className="text-white font-semibold">
+          {isLoading_acceptMember ? <ActivityIndicator /> : "Accept"}
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity

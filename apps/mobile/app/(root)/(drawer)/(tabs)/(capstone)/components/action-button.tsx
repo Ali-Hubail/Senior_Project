@@ -1,12 +1,14 @@
-import { TouchableOpacity, Text, View } from "react-native";
+import { TouchableOpacity, Text, View, ActivityIndicator } from "react-native";
 
 interface ActionButtonProps {
+  loading?: boolean;
   onPress: () => void;
   userStatus: string;
   full?: boolean;
 }
 
 export default function ActionButton({
+  loading,
   onPress,
   userStatus,
   full,
@@ -29,7 +31,9 @@ export default function ActionButton({
           className="bg-[#B71C1C] w-full py-3 rounded-full flex items-center"
           onPress={onPress}
         >
-          <Text className="text-white font-bold text-lg">Leave Team</Text>
+          <Text className="text-white font-bold text-lg">
+            {loading ? <ActivityIndicator /> : "Leave Team"}
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -42,7 +46,7 @@ export default function ActionButton({
             onPress={onPress}
           >
             <Text className="text-white font-bold text-lg">
-              Request to Join
+              {loading ? <ActivityIndicator /> : "Request to Join Team"}
             </Text>
           </TouchableOpacity>
         )}

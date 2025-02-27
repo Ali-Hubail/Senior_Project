@@ -10,7 +10,7 @@ import { api } from "../../../../../../lib/trpc-client";
 import { Member } from "../types";
 import { authClient } from "@/lib/auth-client";
 import { useEffect, useState } from "react";
-import ProjectPageTabs from "../components/project-tabs";
+import TabSwitcher from "../components/Tab-Switcher";
 import ProjectDetails from "../components/project-details";
 import MembersDetails from "../components/members-details";
 import ActionButton from "../components/action-button";
@@ -218,7 +218,8 @@ export default function IdeaPage() {
           <View>
             <ScrollView className="bg-white shadow-md">
               {/* Tabs Container */}
-              <ProjectPageTabs
+              <TabSwitcher
+                tabs={["Project Details", "Members"]}
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
               />
@@ -234,7 +235,8 @@ export default function IdeaPage() {
           <View className="h-full">
             <ScrollView className="bg-white shadow-md">
               {/* Tabs Container */}
-              <ProjectPageTabs
+              <TabSwitcher
+                tabs={["Project Details", "Members"]}
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
               />

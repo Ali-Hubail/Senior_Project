@@ -106,7 +106,7 @@ export default function TopSection() {
 
   return (
     <View>
-      <Text className="mb-3 ml-5 mr-5 text-lg font-bold">{heading()}</Text>
+      <Text className=" m-5 mt-0 mb-3 text-lg font-bold">{heading()}</Text>
       <View className="bg-white p-4 rounded-lg mb-6 shadow-md relative ml-2 mr-2">
         {content()}
       </View>

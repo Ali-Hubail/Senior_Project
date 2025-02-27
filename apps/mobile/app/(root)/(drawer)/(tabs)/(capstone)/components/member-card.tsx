@@ -1,5 +1,6 @@
 import { View, Text, Image, TouchableOpacity } from "react-native";
 import { Member } from "../types";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 export default function MemberCard({
   member,
@@ -19,10 +20,11 @@ export default function MemberCard({
       </Text>
       <Text className="text-sm text-gray-500">{member.major}</Text>
       <View className="w-20 h-20 border-2 border-green-500  rounded-full flex items-center justify-center mt-3">
-        <Image
+        <Ionicons name="person" size={40} color="#4CAF50" />
+        {/* <Image
           source={{ uri: "https://via.placeholder.com/50" }}
           className="w-12 h-12"
-        />
+        /> */}
       </View>
       {!onPress && (
         <View className="bg-green-500 px-4 py-1 mt-3 rounded-full">

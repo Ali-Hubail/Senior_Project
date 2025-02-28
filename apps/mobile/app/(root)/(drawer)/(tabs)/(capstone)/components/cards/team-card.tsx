@@ -5,10 +5,10 @@ import {
   TouchableOpacity,
   Image,
 } from "react-native";
-import { api } from "../../../../../../lib/trpc-client";
+import { api } from "../../../../../../../lib/trpc-client";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "expo-router";
-import { TeamCardProps } from "../types";
+import { TeamCardProps } from "../../types";
 
 export default function TeamCard({ userType }: { userType: string }) {
   const router = useRouter();

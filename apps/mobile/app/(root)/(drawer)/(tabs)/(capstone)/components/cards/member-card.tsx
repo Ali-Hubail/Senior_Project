@@ -1,5 +1,5 @@
 import { View, Text, Image, TouchableOpacity } from "react-native";
-import { Member } from "../types";
+import { Member } from "../../types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 export default function MemberCard({

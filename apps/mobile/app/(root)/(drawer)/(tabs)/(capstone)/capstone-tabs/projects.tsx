@@ -10,7 +10,7 @@ import TopSection from "../components/top-section";
 import { useEffect, useState } from "react";
 import { mainCapstonPage_APIs } from "../apis";
 import { api } from "../../../../../../lib/trpc-client";
-import IdeaCard from "../components/idea-card";
+import IdeaCard from "../components/cards/idea-card";
 import { router } from "expo-router";
 
 interface Project {

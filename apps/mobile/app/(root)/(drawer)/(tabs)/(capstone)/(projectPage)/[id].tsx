@@ -15,7 +15,7 @@ import ProjectDetails from "../components/project-details";
 import MembersDetails from "../components/members-details";
 import ActionButton from "../components/action-button";
 import CustomToast from "../components/custom-toast";
-import RequestCard from "../components/request-card";
+import RequestCard from "../components/cards/request-card";
 import CustomModal from "../components/custom-modal";
 import { mainCapstonPage_APIs, projectPage_APIs } from "../apis";
 
@@ -285,9 +285,9 @@ export default function IdeaPage() {
             {/* Members Details */}
             <MembersDetails members={members} />
             <ActionButton
-              loading={false}  
-              onPress={handleLeave} 
-              userStatus="member" 
+              loading={false}
+              onPress={handleLeave}
+              userStatus="member"
             />
           </ScrollView>
         </View>

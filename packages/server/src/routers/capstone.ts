@@ -1,7 +1,7 @@
 import { TRPCRouterRecord } from '@trpc/server';
 import { protectedProcedure } from '../trpc';
 import { z } from 'zod';
-import { sql, asc, eq, and } from 'drizzle-orm';
+import { sql, asc, eq, and, isNull, isNotNull, inArray } from 'drizzle-orm';
 import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest, users, majors, departments } from '../../../db/src/schema'; // Import the ideas schema
 
 //* validation schemas
@@ -278,6 +278,29 @@ export const capstoneRouter = {
 
         return membershipRequests;
     }), 
+
+    getAllStudents: protectedProcedure
+    .query(async ({ ctx }) => {
+        const allowedMajors = Object.keys(CAPSTONE_DEPARTMENTS); // Extract allowed department codes
+
+        const students = await ctx.db
+        .select({
+            id: users.id,
+            name: users.name,
+            major: users.major,
+            // TODO: the biography, profile image, should be returned once the profile table has been created
+        })
+        .from(users)
+        .leftJoin(ideaMembers, eq(users.id, ideaMembers.user_id)) 
+        .where(and(
+            isNull(ideaMembers.user_id), // Ensure the student is not in the ideaMembers table
+            isNotNull(users.major), // Ensure major is not NUL in the users table
+            inArray(users.major, allowedMajors) // Ensure major is one of the CAPSTONE_DEPARTMENTS keys
+        )) 
+        .execute();
+
+        return students;
+    }),
     
     // * POST endpoints
 

@@ -212,7 +212,7 @@ export const capstoneRouter = {
             throw new Error('No idea found');
         }
 
-        return ownerIdea;
+        return ownerIdea[0];
     
     }),
 
@@ -242,13 +242,46 @@ export const capstoneRouter = {
         };
         }
 
-        return userIdea;
+        return userIdea[0];
     }),
 
+    getMembershipRequests: protectedProcedure
+    .input(z.string())
+    .query(async ({ ctx, input }) => { // the input is the idea id
+        
+
+        const membershipRequests = await ctx.db
+        .select({
+            // TODO: update the returned fields to include the profile image, biography, etc. once the profile table has been created
+            id: users.id,
+            name: users.name,
+            major: users.major,
+            email: users.email,
+            requested_at: capstoneMembershipRequest.requested_at,
+        })
+        .from(capstoneMembershipRequest)
+        .where(eq(capstoneMembershipRequest.capstone_id, input))
+        .innerJoin(
+            users,
+            and(
+                eq(capstoneMembershipRequest.status, "pending"),
+                eq(capstoneMembershipRequest.user_id, users.id),
+
+                /* 
+                could also add a condition get the requests made during the span of a week or so
+                uncomment and modify the below line of code as required 
+                 */
+                // sql`DATE_PART('day', NOW() - ${capstoneMembershipRequest.requested_at}) < 7`
+            )
+        )
+        .execute();
+
+        return membershipRequests;
+    }), 
     
     // * POST endpoints
 
-    // create a new idea
+
     postIdea: protectedProcedure
     .input(z.object({ idea: ideaSchema }))
     .mutation(async ({ ctx, input }) => {
@@ -292,7 +325,6 @@ export const capstoneRouter = {
             ideaId: newIdea.id }; 
     }),
 
-
     requestToJoinTeam: protectedProcedure
     .input(z.object({ideaId: z.string(), userId: z.string()}))
     .mutation(async ({ ctx, input }) => {
@@ -330,6 +362,177 @@ export const capstoneRouter = {
         return { status: "request_successful" };
     }),
 
+
+    // * PUT endpoints
+
+
+    rejectRequest: protectedProcedure
+    .input(z.object({userId: z.string() , capstoneId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+        
+        const requestStatus = await ctx.db
+        .update(capstoneMembershipRequest).set({ status: "rejected" })
+        .where(
+            and(
+                eq(capstoneMembershipRequest.user_id, input.userId),
+                eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                eq(capstoneMembershipRequest.status, "pending")
+            )
+        ).execute();
+        
+        const rowsAffected = requestStatus.count || 0;
+        
+        if (rowsAffected === 0) {
+            return { status: "error", message: "Request not found or already processed" };
+        }
+
+        return { status: "success", message: "Request rejected successfully" };
+    }),
+
+    approveRequest: protectedProcedure
+    .input(z.object({userId: z.string() , capstoneId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+        try{
+                const request = await ctx.db
+                .select()
+                .from(capstoneMembershipRequest)
+                .where(
+                    and(
+                        eq(capstoneMembershipRequest.user_id, input.userId),
+                        eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                        eq(capstoneMembershipRequest.status, "pending")
+                    )
+                ).execute();
+
+                if(!request || request.length === 0){
+                    return { status: "error", message: "Request not found or already processed" };
+                }
+
+            // Run the prerequisite checks
+            const profileStatus = await userStatusHelpers.checkUserHasMajor(ctx, input.userId);
+            if (profileStatus) return profileStatus;
+
+            const eligibilityStatus = await userStatusHelpers.checkUserEligibility(ctx, input.userId);
+            if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
+
+            const ideaStatus = await userStatusHelpers.checkUserHasPostedIdea(ctx, input.userId);
+            if (ideaStatus) return ideaStatus;
+
+            const teamStatus = await userStatusHelpers.checkUserIsNotInAnotherTeam(ctx, input.userId);
+            if (teamStatus) return teamStatus;
+
+            const teamCheck = await teamHelpers.checkTeamComposition(ctx, input.capstoneId, eligibilityStatus.major!);
+            if (teamCheck.status !== "valid_request") return teamCheck;
+
+
+            // Begin a transaction to ensure all operations succeed or fail together
+            return await ctx.db.transaction(async (tx)=> {
+
+                // 1. Add the user to the team as a participant
+                await teamHelpers.addUserToIdea({...ctx, db:tx}, input.capstoneId, input.userId, "Participant");
+
+                // 2. Update the request status to "approved"
+                await tx
+                .update(capstoneMembershipRequest).set({ status: "approved" })
+                .where(
+                    and(
+                        eq(capstoneMembershipRequest.user_id, input.userId),
+                        eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                        eq(capstoneMembershipRequest.status, "pending")
+                    )
+                )
+                .execute();
+
+                return { status: "success", message: "Request approved successfully. New member added to the team" };
+            });
+
+
+        }
+        catch(error) {
+            return { status: "error", message: "An error occurred during the approval process." };
+        }
+    }),
+
+    modifyIdea: protectedProcedure
+    .input(
+        z.object({ 
+                ideaId: z.string(),
+                title: z.string().min(5, "Title must be at least 5 characters").max(100, "Title must be at most 100 characters"),
+                description: z.string().min(25, "Description must be at least 25 characters"),
+                })
+        )
+    .mutation(async ({ ctx, input }) => {
+
+
+        const updatedIdea = await ctx.db
+            .update(ideas)
+            .set({
+                title: input.title,
+                description: input.description,
+                // TODO: Add image URL update once the upload service is available
+            })
+            .where(eq(ideas.id, input.ideaId))
+            .execute();
+
+
+        if (updatedIdea.count === 0) {
+            return { status: "error", message: "Something went wrong." };
+        }
+
+        return { status: "success", message: "Idea updated successfully." };
+    }),
+
+
+    //  * DELETE endpoints
+
+
+    removeMember: protectedProcedure
+    .input(z.object({userId: z.string(), capstoneId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+        try{
+            const request = await ctx.db
+            .select()
+            .from(capstoneMembershipRequest)
+            .where(
+                and(
+                    eq(capstoneMembershipRequest.user_id, input.userId),
+                    eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                    eq(capstoneMembershipRequest.status, "approved")
+                )
+            ).execute();
+
+            if(!request || request.length === 0){
+                return { status: "error", message: "Member was not found or already removed" };
+            }
+
+
+        // Begin a transaction to ensure all operations succeed or fail together
+        return await ctx.db.transaction(async (tx)=> {
+
+            // 1. Remove the user from the team
+            await teamHelpers.removeUserFromIdea({...ctx, db:tx}, input.capstoneId, input.userId);
+
+            // 2. Update the request status to "removed"
+            await tx
+            .update(capstoneMembershipRequest).set({ status: "removed" })
+            .where(
+                and(
+                    eq(capstoneMembershipRequest.user_id, input.userId),
+                    eq(capstoneMembershipRequest.capstone_id, input.capstoneId),
+                    eq(capstoneMembershipRequest.status, "approved")
+                )
+            )
+            .execute();
+
+            return { status: "success", message: "Member removed successfully." };
+        });
+
+
+    }
+    catch(error) {
+        return { status: "error", message: "An error occurred during the removal process." };
+    }
+    }),
 
 } satisfies TRPCRouterRecord;
 
@@ -438,7 +641,7 @@ const teamHelpers = {
         const existingRequest = await ctx.db
         .select({ count: sql`COUNT(*)`.as("count") })
         .from(capstoneMembershipRequest)
-        .where(sql`${capstoneMembershipRequest.user_id} = ${userId} AND ${capstoneMembershipRequest.capstone_id} = ${ideaId}`)
+        .where(sql`${capstoneMembershipRequest.user_id} = ${userId} AND ${capstoneMembershipRequest.capstone_id} = ${ideaId} AND ${capstoneMembershipRequest.status} = 'pending'`)
         .execute();
 
     return (existingRequest[0] as { count: number }).count > 0 ? { status: "already_requested" } : null;
@@ -453,6 +656,20 @@ const teamHelpers = {
             user_id: userId,
             role: role,
         })
+        .execute();
+    },
+
+    // Removes a user from the {idea_members} table
+    async removeUserFromIdea(ctx: any, ideaId: string, userId: string) {
+        await ctx.db
+        .delete(ideaMembers)
+        .where(
+            and(
+                eq(ideaMembers.idea_id, ideaId),
+                eq(ideaMembers.user_id, userId),
+                eq(ideaMembers.role, "Participant")
+            )
+        )
         .execute();
     },
 };

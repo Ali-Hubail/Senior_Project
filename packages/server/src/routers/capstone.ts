@@ -336,7 +336,7 @@ export const capstoneRouter = {
                 status = { status: "not_in_capstone_program" };
             } else if (!student.ideaMemberId) {
                 status = { status: "new_user" };
-            } else if (student.role === "Owner") {
+            } else if (student.role === "Admin") {
                 status = { status: "idea_owner" };
             } else {
                 status = { status: "team_member" };
@@ -585,7 +585,7 @@ export const capstoneRouter = {
         return await ctx.db.transaction(async (tx)=> {
 
             // 1. Remove the user from the team
-            await teamHelpers.removeUserFromIdea({...ctx, db:tx}, input.capstoneId, input.userId);
+            await teamHelpers.removeUserFromIdea({...ctx, db:tx}, input.capstoneId, input.userId, "Participant");
 
             // 2. Update the request status to "removed"
             await tx
@@ -608,6 +608,50 @@ export const capstoneRouter = {
         return { status: "error", message: "An error occurred during the removal process." };
     }
     }),
+
+    deleteIdea: protectedProcedure
+    .input(z.object({ capstoneId: z.string(), userId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+        try{
+            const request = await ctx.db
+            .select()
+            .from(ideas)
+            .where(
+                and(
+                    eq(ideas.creatorId, input.userId),
+                    eq(ideas.id, input.capstoneId)
+                )
+            ).execute();
+
+            if(!request || request.length === 0){
+                return { status: "error", message: "Idea was not found or already removed" };
+            }
+
+            return await ctx.db.transaction(async (tx)=> {
+
+                // 1. Remove the user from the team
+                await teamHelpers.removeUserFromIdea({...ctx, db:tx}, input.capstoneId, input.userId, "Admin");
+    
+                // 2. Delete the idea form the "Ideas" table
+                await tx
+                .delete(ideas)
+                .where(
+                    and(
+                        eq(ideas.creatorId, input.userId),
+                        eq(ideas.id, input.capstoneId)
+                    )
+                )
+                .execute();
+    
+                return { status: "success", message: "Idea deleted successfully." };
+            });
+
+        }
+        catch(error) {
+            return { status: "error", message: "An error occurred during the deletion process." };
+        }
+
+        }),
 
 } satisfies TRPCRouterRecord;
 
@@ -735,14 +779,14 @@ const teamHelpers = {
     },
 
     // Removes a user from the {idea_members} table
-    async removeUserFromIdea(ctx: any, ideaId: string, userId: string) {
+    async removeUserFromIdea(ctx: any, ideaId: string, userId: string, role: "Admin" | "Participant") {
         await ctx.db
         .delete(ideaMembers)
         .where(
             and(
                 eq(ideaMembers.idea_id, ideaId),
                 eq(ideaMembers.user_id, userId),
-                eq(ideaMembers.role, "Participant")
+                eq(ideaMembers.role, role)
             )
         )
         .execute();

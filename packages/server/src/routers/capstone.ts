@@ -1,7 +1,7 @@
 import { TRPCRouterRecord } from '@trpc/server';
 import { protectedProcedure } from '../trpc';
 import { z } from 'zod';
-import { sql, asc, eq, and, isNull, isNotNull, inArray } from 'drizzle-orm';
+import { sql, asc, eq, and, isNull, isNotNull, inArray, or, ilike } from 'drizzle-orm';
 import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest, users, majors, departments } from '../../../db/src/schema'; // Import the ideas schema
 
 //* validation schemas
@@ -294,13 +294,65 @@ export const capstoneRouter = {
         .leftJoin(ideaMembers, eq(users.id, ideaMembers.user_id)) 
         .where(and(
             isNull(ideaMembers.user_id), // Ensure the student is not in the ideaMembers table
-            isNotNull(users.major), // Ensure major is not NUL in the users table
+            isNotNull(users.major), // Ensure major is not NULL in the users table
             inArray(users.major, allowedMajors) // Ensure major is one of the CAPSTONE_DEPARTMENTS keys
         )) 
         .execute();
 
         return students;
     }),
+
+    searchStudents: protectedProcedure
+    .input(z.object({ searchTerm: z.string().min(2).max(50) })) // Validate input with minimum 2 characters and maximum 50 characters
+    .query(async ({ ctx, input }) => {
+        const allowedMajors = Object.keys(CAPSTONE_DEPARTMENTS); // Extract allowed department codes
+
+        const students = await ctx.db
+        .select({
+            id: users.id,
+            name: users.name,
+            email: users.email,
+            major: users.major,
+            ideaMemberId: ideaMembers.user_id, // Checking if they are in ideaMembers
+            role: ideaMembers.role, // To determine if they are an idea owner
+        })
+        .from(users)
+        .leftJoin(ideaMembers, eq(users.id, ideaMembers.user_id)) // Join with ideaMembers to check team membership
+        .where(
+            or(
+                ilike(users.name, `%${input.searchTerm}%`), // Case-insensitive search by name
+                ilike(users.email, `%${input.searchTerm}%`) // Case-insensitive search by email
+            )
+        )
+        .execute();
+
+        // Process results to determine the status
+        return students.map(student => {
+            let status: UserStatus;
+
+            if (!student.major) {
+                status = { status: "incomplete_profile" };
+            } else if (!allowedMajors.includes(student.major)) {
+                status = { status: "not_in_capstone_program" };
+            } else if (!student.ideaMemberId) {
+                status = { status: "new_user" };
+            } else if (student.role === "Owner") {
+                status = { status: "idea_owner" };
+            } else {
+                status = { status: "team_member" };
+            }
+
+            return {
+                id: student.id,
+                name: student.name,
+                email: student.email,
+                major: student.major,
+                status: status.status, // Fix assignment to status
+            };
+        });
+    }),
+
+
     
     // * POST endpoints
 

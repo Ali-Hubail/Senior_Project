@@ -353,6 +353,32 @@ export const capstoneRouter = {
         });
     }),
 
+    getInvitations: protectedProcedure
+    .input(z.string())
+    .query(async ({ ctx, input }) => { // the input is the user id
+
+        const invitations = await ctx.db
+        .select({
+            id: ideas.id,
+            title: ideas.title,
+            // TODO: return the image of the idea once the upload service is available
+            requested_at: ideaRequests.requested_at,
+        })
+        .from(ideaRequests)
+        .where(
+        and(
+            eq(ideaRequests.user_id, input),
+            eq(ideaRequests.status, "pending")
+            )   
+        )
+        .innerJoin(
+            ideas,
+            eq(ideaRequests.idea_id, ideas.id)
+        )
+        .execute();
+
+    return invitations;
+}),
 
     
     // * POST endpoints

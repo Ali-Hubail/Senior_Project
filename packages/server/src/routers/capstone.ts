@@ -619,6 +619,33 @@ export const capstoneRouter = {
         return { status: "success", message: "Idea updated successfully." };
     }),
 
+    rejectInvitation: protectedProcedure
+    .input(z.object({userId: z.string(), ideaId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+
+        // ! retrieving the id from the session is better, make sure replace the id taken from the input
+        // const userId = ctx.session.user.id;
+
+        const invitationStatus = await ctx.db
+        .update(ideaRequests).set({ status: "rejected" })
+        .where(
+            and(
+                eq(ideaRequests.user_id, input.userId),
+                eq(ideaRequests.idea_id, input.ideaId),
+                eq(ideaRequests.status, "pending")
+            )
+        ).execute();
+        
+        const rowsAffected = invitationStatus.count || 0;
+        
+        if (rowsAffected === 0) {
+            return { status: "error", message: "Invitation not found or already processed" };
+        }
+
+        return { status: "success", message: "Invitation rejected successfully" };
+
+    }),
+
 
     //  * DELETE endpoints
 

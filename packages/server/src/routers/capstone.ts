@@ -65,7 +65,8 @@ type TeamRequestStatus =
     | { status: "team_full" }
     | { status: "department_limit_reached" }
     | { status: "valid_request" }
-    | { status: "already_requested" };
+    | { status: "already_requested" }
+    | { status: "already_invited" };
 
 
 
@@ -437,6 +438,41 @@ export const capstoneRouter = {
         return { status: "request_successful" };
     }),
 
+    inviteStudent: protectedProcedure
+    .input(z.object({ideaId: z.string(), userId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+
+
+        // Run the prerequisite checks
+        const profileStatus = await userStatusHelpers.checkUserHasMajor(ctx, input.userId);
+        if (profileStatus) return profileStatus;
+
+        const eligibilityStatus = await userStatusHelpers.checkUserEligibility(ctx, input.userId);
+        if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
+
+        const ideaStatus = await userStatusHelpers.checkUserHasPostedIdea(ctx, input.userId);
+        if (ideaStatus) return ideaStatus;
+
+        const teamStatus = await userStatusHelpers.checkUserIsNotInAnotherTeam(ctx, input.userId);
+        if (teamStatus) return teamStatus;
+
+        const teamCheck = await teamHelpers.checkTeamComposition(ctx, input.ideaId, eligibilityStatus.major!);
+        if (teamCheck.status !== "valid_request") return teamCheck;
+
+        const existingRequestStatus = await teamHelpers.checkExistingInvitation(ctx, input.userId, input.ideaId);
+        if (existingRequestStatus) return existingRequestStatus;
+
+        // Insert request into the database
+        await ctx.db.insert(ideaRequests).values({
+            user_id: input.userId,
+            idea_id: input.ideaId,
+            status: "pending",
+            // requested_at: new Date(),
+        }).execute();
+
+        return { status: "request_successful" };
+    }),
+
 
     // * PUT endpoints
 
@@ -771,6 +807,17 @@ const teamHelpers = {
 
     return (existingRequest[0] as { count: number }).count > 0 ? { status: "already_requested" } : null;
     },
+
+        // Check if a user has already requested to join a specific team
+        async checkExistingInvitation(ctx: any, userId: string, ideaId: string): Promise<TeamRequestStatus | null> {
+            const existingRequest = await ctx.db
+            .select({ count: sql`COUNT(*)`.as("count") })
+            .from(ideaRequests)
+            .where(sql`${ideaRequests.user_id} = ${userId} AND ${ideaRequests.idea_id} = ${ideaId} AND ${ideaRequests.status} = 'pending'`)
+            .execute();
+    
+        return (existingRequest[0] as { count: number }).count > 0 ? { status: "already_invited" } : null;
+        },
 
     // Adds a user to an idea with the specified role in the {idea_members} table
     async addUserToIdea(ctx: any, ideaId: string, userId: string, role: "Admin" | "Participant") {

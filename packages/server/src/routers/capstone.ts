@@ -642,6 +642,12 @@ export const capstoneRouter = {
                     )
                 )
                 .execute();
+
+                // 3. Delete memberships requests associated with the idea
+                await tx
+                .delete(capstoneMembershipRequest)
+                .where(eq(capstoneMembershipRequest.capstone_id, input.capstoneId))
+                .execute();
     
                 return { status: "success", message: "Idea deleted successfully." };
             });

@@ -6,16 +6,18 @@ import {
   RefreshControl,
   TextInput,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
 import CandidateCard from "../components/cards/candidate-card";
 import { useState } from "react";
+import { api } from "../../../../../../lib/trpc-client";
 
 interface CandidateCardProps {
   index: number;
   student: {
     id: string;
     name: string;
-    major: string;
+    major: string | null;
     image: string;
     description: string;
   };
@@ -44,6 +46,49 @@ export default function CandidatesScreen() {
     onPressSeeMore: (index: number) => console.log("See more"),
   };
 
+  const {
+    data: apiData_Candidates,
+    isPending: isLoading_Candidates,
+    isError: isError_Candidates,
+  } = api.capstone.getAllStudents.useQuery();
+
+  const candidates: CandidateCardProps[] = apiData_Candidates?.map((candidate) => {
+    return {
+      index: Number(candidate.id),
+      student: {
+        id: candidate.id,
+        name: candidate.name,
+        major: candidate.major,
+        // image: candidate.image,
+        // description: candidate.description,
+        image:
+          "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+        description:
+          "John is a software engineer with 5 years of experience in the tech industry.",
+      },
+      onPressSeeMore: (index: number) => console.log("See more"),
+    };
+  }) || [];
+
+    if (isLoading_Candidates) {
+      return (
+        <View className="flex-1 justify-center items-center bg-gray-100">
+          <ActivityIndicator size="large" color="#00ff00" />
+          <Text>Loading candidates...</Text>
+        </View>
+      );
+    }
+  
+    if (isError_Candidates) {
+      return (
+        <View className="flex-1 justify-center items-center bg-gray-100">
+          <Text className="text-red-500">
+            Failed to load candidates. Please try again later.
+          </Text>
+        </View>
+      );
+    }
+
   return (
     <View className="flex-1 bg-gray-100">
       <ScrollView
@@ -65,16 +110,27 @@ export default function CandidatesScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* <Text className="text-lg font-bold text-gray-800 ml-4 mb-4"> */}
+        <Text className="text-lg font-bold text-gray-800 ml-4 mb-4">
         {/* {" "} */}
-        {/* Results: {projects.length} */}
-        {/* </Text> */}
-
-        <CandidateCard
+        Results: {candidates.length}
+        </Text>
+        
+        {/* Candidates */}
+        {candidates.map((candidate, index) => {
+          return ( 
+            <CandidateCard
+              key={candidate.student.id}
+              index={candidate.index}
+              student={candidate.student}
+              onPressSeeMore={candidate.onPressSeeMore}
+            />
+          );
+        })}
+        {/* <CandidateCard
           index={candidate.index}
           student={candidate.student}
           onPressSeeMore={candidate.onPressSeeMore}
-        />
+        /> */}
       </ScrollView>
     </View>
   );

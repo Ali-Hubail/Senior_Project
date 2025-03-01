@@ -6,7 +6,7 @@ interface CandidateCardProps {
   student: {
     id: string;
     name: string;
-    major: string;
+    major: string | null;
     image: string;
     description: string;
   };
@@ -22,7 +22,7 @@ const CandidateCard = ({
     <View className="flex-row bg-white p-4 pb-5 pt-2 rounded-lg mb-6 shadow-md relative ml-2 mr-2">
       {/* Image */}
       <View className="w-32 h-32 border-2 border-green-500  rounded-full flex items-center justify-center mt-3">
-        <Ionicons name="person" size={60} color="#4CAF50" />
+        <Ionicons name="person" size={64} color="#4CAF50" />
       </View>
       {/* Text Content */}
       <View className="flex-1 pt-3 pl-5">

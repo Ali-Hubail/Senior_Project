@@ -9,8 +9,9 @@ import {
   ActivityIndicator,
 } from "react-native";
 import CandidateCard from "../components/cards/candidate-card";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../../../../../lib/trpc-client";
+import { candidatePage_APIs } from "../apis";
 
 interface CandidateCardProps {
   index: number;
@@ -25,32 +26,36 @@ interface CandidateCardProps {
 }
 
 export default function CandidatesScreen() {
+  const utils = api.useUtils();
+  
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
     setRefreshing(true);
-    // await allIdeasPage_APIs(utils);
+    await candidatePage_APIs(utils);
     setRefreshing(false);
   };
 
-  const candidate: CandidateCardProps = {
-    index: 1,
-    student: {
-      id: "1",
-      name: "Ahmed Talal",
-      major: "SWE",
-      image:
-        "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
-      description:
-        "John is a software engineer with 5 years of experience in the tech industry.",
-    },
-    onPressSeeMore: (index: number) => console.log("See more"),
-  };
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (searchQuery.length >= 2) {
+        setDebouncedQuery(searchQuery);
+      } else if (searchQuery.length <= 1) {
+        setDebouncedQuery("");
+      }
+    }, 1000);
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
 
   const {
     data: apiData_Candidates,
     isPending: isLoading_Candidates,
     isError: isError_Candidates,
-  } = api.capstone.getAllStudents.useQuery();
+  } = debouncedQuery.length >= 2 
+  ? api.capstone.searchStudents.useQuery({ searchTerm: debouncedQuery })
+  : api.capstone.getAllStudents.useQuery();
 
   const candidates: CandidateCardProps[] = apiData_Candidates?.map((candidate) => {
     return {
@@ -102,8 +107,8 @@ export default function CandidatesScreen() {
             placeholder="Search"
             className="flex-1 text-base text-gray-600"
             placeholderTextColor="#9ca3af"
-            // value={searchQuery}
-            // onChangeText={(text) => setSearchQuery(text)}
+            value={searchQuery}
+            onChangeText={(text) => setSearchQuery(text)}
           />
           <TouchableOpacity>
             <Feather name="search" size={20} color="#9ca3af" />

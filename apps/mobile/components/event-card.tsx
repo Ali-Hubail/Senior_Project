@@ -5,6 +5,7 @@ import { api } from "@/lib/trpc-client";
 import { useState } from "react";
 
 export type Event = {
+  isFull: boolean;
   id: string;
   title: string;
   description: string;
@@ -93,7 +94,8 @@ const EventCard = ({ event }: EventCardProps) => {
             <JoinButton
               onPress={() => mutate({ eventID: evt.id })}
               isLoading={isPending}
-              text={"Join Event"}
+              text="Join Event"
+              disabled={evt.isFull || isPending} // Disable if full or loading
             />
           </View>
         </View>

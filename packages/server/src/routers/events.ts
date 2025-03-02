@@ -34,11 +34,32 @@ export const eventsRouter = {
         cancellationDeadline: events.cancellationDeadline,
         clubId: events.clubId,
         clubImage: clubs.image,
+        registeredCount: sql<number>`COALESCE(COUNT(attendances.id), 0)`.as(
+          "registeredCount",
+        ),
       })
       .from(events)
       .leftJoin(clubs, eq(clubs.id, events.clubId))
+      .leftJoin(
+        attendances,
+        and(
+          eq(attendances.eventId, events.id),
+          eq(attendances.status, "Accepted"),
+        ),
+      )
+      .groupBy(events.id, clubs.image)
       .orderBy(asc(events.eventDate));
-    return allEvents;
+
+    allEvents.forEach((event) => {
+      console.log(
+        `Event ID: ${event.id}, Capacity: ${event.capacity}, Registered: ${event.registeredCount}`,
+      );
+    });
+
+    return allEvents.map((event) => ({
+      ...event,
+      isFull: event.registeredCount >= event.capacity!, // Ensure TypeScript doesn't complain
+    }));
   }),
 
   joinEvent: protectedProcedure

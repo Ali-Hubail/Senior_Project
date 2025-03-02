@@ -697,6 +697,58 @@ export const capstoneRouter = {
         }
     }),
 
+    exitTeam: protectedProcedure
+    .input(z.object({
+        userId: z.string(),
+        newAdminId: z.string().optional(),
+        isAdmin: z.boolean(),
+        ideaId: z.string(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+        try {
+            return await ctx.db.transaction(async (tx) => {
+                const { userId, ideaId, isAdmin, newAdminId } = input;
+
+                // Remove user from the team with appropriate role
+                const role = isAdmin ? "Admin" : "Participant";
+                await teamHelpers.removeUserFromIdea({ ...ctx, db: tx }, ideaId, userId, role);
+
+                // Remove any existing membership requests related to the user
+                await Promise.all([
+                    tx.update(capstoneMembershipRequest)
+                        .set({ status: "removed" })
+                        .where(and(
+                            eq(capstoneMembershipRequest.user_id, userId),
+                            eq(capstoneMembershipRequest.capstone_id, ideaId),
+                            eq(capstoneMembershipRequest.status, "approved")
+                        ))
+                        .execute(),
+
+                    tx.update(ideaRequests)
+                        .set({ status: "removed" })
+                        .where(and(
+                            eq(ideaRequests.user_id, userId),
+                            eq(ideaRequests.idea_id, ideaId),
+                            eq(ideaRequests.status, "approved")
+                        ))
+                        .execute(),
+                ]);
+
+                // Transfer admin role if applicable
+                if (isAdmin && newAdminId) {
+                    await teamHelpers.transferAdminRole({ ...ctx, db: tx }, ideaId, userId, newAdminId);
+                }
+
+                return { status: "success", message: "Member removed successfully." };
+            });
+
+        } catch (error) {
+            console.error("Exit team error:", error);
+            return { status: "error", message: "An error occurred during the exit process." };
+        }
+    }),
+
+
 
     //  * DELETE endpoints
 
@@ -948,4 +1000,26 @@ const teamHelpers = {
         )
         .execute();
     },
+
+    async transferAdminRole(ctx: any, ideaId: string, oldAdminId: string, newAdminId: string) {
+        await Promise.all([
+            ctx.db.update(ideaMembers)
+                .set({ role: "Admin" })
+                .where(and(
+                    eq(ideaMembers.idea_id, ideaId),
+                    eq(ideaMembers.user_id, newAdminId),
+                    eq(ideaMembers.role, "Participant")
+                ))
+                .execute(),
+    
+            ctx.db.update(ideas)
+                .set({ creatorId: newAdminId })
+                .where(and(
+                    eq(ideas.id, ideaId),
+                    eq(ideas.creatorId, oldAdminId)
+                ))
+                .execute(),
+        ]);
+    }
+    
 };

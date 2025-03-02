@@ -12,6 +12,8 @@ import CandidateCard from "../components/cards/candidate-card";
 import { useEffect, useState } from "react";
 import { api } from "../../../../../../lib/trpc-client";
 import { candidatePage_APIs } from "../apis";
+import { router } from "expo-router";
+import { authClient } from "@/lib/auth-client";
 
 interface CandidateCardProps {
   index: number;
@@ -27,6 +29,8 @@ interface CandidateCardProps {
 
 export default function CandidatesScreen() {
   const utils = api.useUtils();
+  const { data: session } = authClient.useSession();
+  const userId = session!.user!.id;
   
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
@@ -34,6 +38,18 @@ export default function CandidatesScreen() {
     await candidatePage_APIs(utils);
     setRefreshing(false);
   };
+
+  const [invitationsCount, setInvitationsCount] = useState(0);
+
+  const { 
+    data: apiData_Invitations,
+    isPending: isLoading_Invitations,
+    isError: isError_Invitations,
+} = api.capstone.getInvitations.useQuery(userId);
+  
+  useEffect(() => {
+    setInvitationsCount(apiData_Invitations? apiData_Invitations.length : 0);
+  }, [apiData_Invitations]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -71,7 +87,7 @@ export default function CandidatesScreen() {
         description:
           "John is a software engineer with 5 years of experience in the tech industry.",
       },
-      onPressSeeMore: (index: number) => console.log("See more"),
+      onPressSeeMore: (index: number) => console.log(candidate.id),
     };
   }) || [];
 
@@ -102,7 +118,7 @@ export default function CandidatesScreen() {
         }
       >
         {/* Search Bar */}
-        <View className="flex-row items-center bg-white rounded-2xl pr-3 pl-3 pt-2 pb-2 mx-4 mt-4 mb-5">
+        <View className="flex-row items-center bg-white rounded-2xl pr-3 pl-3 pt-2 pb-2 mx-4 mt-2 mb-2">
           <TextInput
             placeholder="Search"
             className="flex-1 text-base text-gray-600"
@@ -114,12 +130,18 @@ export default function CandidatesScreen() {
             <Feather name="search" size={20} color="#9ca3af" />
           </TouchableOpacity>
         </View>
-
-        <Text className="text-lg font-bold text-gray-800 ml-4 mb-4">
-        {/* {" "} */}
-        Results: {candidates.length}
-        </Text>
-        
+        <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">
+          <Text className="text-lg font-bold text-gray-800">
+          {/* {" "} */}
+          Results: {candidates.length}
+          </Text>
+          <TouchableOpacity
+            disabled={invitationsCount === 0}
+            onPress={() => router.push("./(capstone)/(invitations)")}
+          >
+            <Text className="text-green-600 text-md font-bold">Invitations &#40; {invitationsCount} &#41;</Text>
+          </TouchableOpacity>
+        </View>
         {/* Candidates */}
         {candidates.map((candidate, index) => {
           return ( 
@@ -131,11 +153,6 @@ export default function CandidatesScreen() {
             />
           );
         })}
-        {/* <CandidateCard
-          index={candidate.index}
-          student={candidate.student}
-          onPressSeeMore={candidate.onPressSeeMore}
-        /> */}
       </ScrollView>
     </View>
   );

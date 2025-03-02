@@ -646,6 +646,57 @@ export const capstoneRouter = {
 
     }),
 
+    approveInvitation: protectedProcedure
+    .input(z.object({userId: z.string(), ideaId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+        try{
+
+            // ! retrieving the id from the session is better, make sure replace the id taken from the input
+            // const userId = ctx.session.user.id;
+
+            // Run the prerequisite checks
+            const profileStatus = await userStatusHelpers.checkUserHasMajor(ctx, input.userId);
+            if (profileStatus) return profileStatus;
+
+            const eligibilityStatus = await userStatusHelpers.checkUserEligibility(ctx, input.userId);
+            if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
+
+            const ideaStatus = await userStatusHelpers.checkUserHasPostedIdea(ctx, input.userId);
+            if (ideaStatus) return ideaStatus;
+
+            const teamStatus = await userStatusHelpers.checkUserIsNotInAnotherTeam(ctx, input.userId);
+            if (teamStatus) return teamStatus;
+
+            const teamCheck = await teamHelpers.checkTeamComposition(ctx, input.ideaId, eligibilityStatus.major!);
+            if (teamCheck.status !== "valid_request") return teamCheck;
+
+
+            // Begin a transaction to ensure all operations succeed or fail together
+            return await ctx.db.transaction(async (tx)=> {
+
+                // 1. Add the user to the team as a participant
+                await teamHelpers.addUserToIdea({...ctx, db:tx}, input.ideaId, input.userId, "Participant");
+
+                // 2. Update the request status to "approved"
+                await tx
+                .update(ideaRequests).set({ status: "approved" })
+                .where(
+                    and(
+                        eq(ideaRequests.user_id, input.userId),
+                        eq(ideaRequests.idea_id, input.ideaId),
+                        eq(ideaRequests.status, "pending")
+                    )
+                )
+                .execute();
+
+                return { status: "success", message: "Invitation approved successfully. You have been added to the team" };
+            });
+    }
+        catch(error) {
+            return { status: "error", message: "An error occurred during the approval process." };
+        }
+    }),
+
 
     //  * DELETE endpoints
 

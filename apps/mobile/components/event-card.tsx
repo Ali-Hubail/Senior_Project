@@ -95,7 +95,7 @@ const EventCard = ({ event }: EventCardProps) => {
               onPress={() => mutate({ eventID: evt.id })}
               isLoading={isPending}
               text="Join Event"
-              disabled={evt.isFull || isPending} // Disable if full or loading
+              disabled={evt.isFull || isPending}
             />
           </View>
         </View>

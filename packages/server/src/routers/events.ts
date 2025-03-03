@@ -79,6 +79,12 @@ export const eventsRouter = {
           target: [attendances.eventId, attendances.userId],
         })
         .returning();
+
+      // If the insert didn't add a row, the user already joined the event
+      if (insertedAttendance.length === 0) {
+        throw new Error("You have already joined this event.");
+      }
+
       return insertedAttendance;
     }),
   updateStatus: protectedProcedure

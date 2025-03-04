@@ -14,6 +14,9 @@ const InvitationCard = ({
   setModalVisible,
   setToastMessage,
   setToastVisible,
+  setRejectConfirmed,
+  setRejectedID,
+  rejectedID,
   rejectConfirmed,
   invitation,
   userID,
@@ -22,6 +25,9 @@ const InvitationCard = ({
   setModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
   setToastMessage: React.Dispatch<React.SetStateAction<string>>;
   setToastVisible: React.Dispatch<React.SetStateAction<boolean>>;
+  setRejectConfirmed: React.Dispatch<React.SetStateAction<boolean>>;
+  setRejectedID: React.Dispatch<React.SetStateAction<string>>;
+  rejectedID: string;
   rejectConfirmed: boolean;
   invitation: invitation;
   userID: string;
@@ -79,9 +85,10 @@ const InvitationCard = ({
   }
 
   useEffect(() => {
-    if (rejectConfirmed) {
+    if (rejectConfirmed && rejectedID === invitation.id) {
       onReject(userID, invitation.id);
     }
+    setRejectConfirmed(false);
   }, [rejectConfirmed]);
 
   return (
@@ -106,7 +113,10 @@ const InvitationCard = ({
         </TouchableOpacity>
         <TouchableOpacity
           className="bg-red-500 px-4 py-2 rounded-lg mr-2"
-          onPress={() => setModalVisible(true)}
+          onPress={() => {
+            setModalVisible(true);
+            setRejectedID(invitation.id);
+          }}
         >
           <Text className="text-white font-semibold">Reject</Text>
         </TouchableOpacity>

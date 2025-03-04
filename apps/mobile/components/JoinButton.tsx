@@ -1,37 +1,44 @@
-import { Pressable, Text, View, Alert } from "react-native";
+import { Pressable, Text, Alert } from "react-native";
 
 const JoinButton = ({
   onPress,
   isLoading,
   text,
   alertMessage,
+  disabled, // New prop for disabling
 }: {
   onPress: () => void;
   isLoading: boolean;
   text: string;
   alertMessage?: string;
+  disabled?: boolean; // Accepts a boolean value
 }) => {
   const handlePress = () => {
+    if (disabled || isLoading) return; // Prevent pressing if disabled
+
     if (alertMessage) {
-      Alert.alert(
-        "Confirmation", // Alert title
-        alertMessage, // Alert message
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "OK", onPress: onPress }, // Calls `onPress` only if confirmed
-        ],
-      );
+      Alert.alert("Confirmation", alertMessage, [
+        { text: "Cancel", style: "cancel" },
+        { text: "OK", onPress: onPress },
+      ]);
     } else {
-      onPress(); // Directly call onPress if no alert message
+      onPress();
     }
   };
 
   return (
     <Pressable
       onPress={handlePress}
-      className="rounded-xl w-40 bg-green-500 p-4 justify-center items-center"
+      disabled={disabled || isLoading}
+      className={`
+        w-40 py-3 rounded-lg items-center justify-center
+        ${disabled ? "bg-gray-400 opacity-50" : "bg-green-500"}
+        ${isLoading ? "opacity-70" : ""}
+      `}
     >
-      <Text className="text-white">{isLoading ? "Loading..." : text}</Text>
+      <Text className="text-white font-bold">
+        {isLoading ? "Loading..." : disabled ? "Full" : text}
+      </Text>
     </Pressable>
   );
 };

@@ -41,7 +41,7 @@ const ViewEvent = ({ event, showCancel }: EventCardProps) => {
     onSuccess: () => {
       setIsPending(false);
       utils.events.upcomingUserEvents.invalidate();
-      Alert.alert("Success", "You have successfully joined the event");
+      Alert.alert("Success, the event application was canceled");
     },
     onMutate: () => {
       setIsPending(true);

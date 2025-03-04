@@ -21,3 +21,7 @@ export async function candidatePage_APIs(utiles: any) {
   await utiles.capstone.searchStudents.invalidate();
   await utiles.capstone.getInvitations.invalidate();
 }
+
+export async function invitationPage_APIs(utiles: any) {
+  await utiles.capstone.getInvitations.invalidate();
+}

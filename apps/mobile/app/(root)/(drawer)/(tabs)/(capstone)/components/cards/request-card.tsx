@@ -16,6 +16,9 @@ const RequestCard = ({
   setModalVisible,
   setToastMessage,
   setToastVisible,
+  setRejectConfirmed,
+  setRejectedID,
+  rejectedID,
   rejectConfirmed,
   request,
   ideaID,
@@ -24,6 +27,9 @@ const RequestCard = ({
   setModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
   setToastMessage: React.Dispatch<React.SetStateAction<string>>;
   setToastVisible: React.Dispatch<React.SetStateAction<boolean>>;
+  setRejectConfirmed: React.Dispatch<React.SetStateAction<boolean>>;
+  setRejectedID: React.Dispatch<React.SetStateAction<string>>;
+  rejectedID: string;
   rejectConfirmed: boolean;
   request: Request;
   ideaID: string;
@@ -83,9 +89,10 @@ const RequestCard = ({
   }
 
   useEffect(() => {
-    if (rejectConfirmed) {
+    if (rejectConfirmed && rejectedID === request.id) {
       onReject(request.id, ideaID);
     }
+    setRejectConfirmed(false);
   }
   , [rejectConfirmed]);
 
@@ -118,7 +125,10 @@ const RequestCard = ({
 
       <TouchableOpacity
         className="bg-red-500 px-4 py-2 rounded-lg mr-5"
-        onPress={() => setModalVisible(true)}
+        onPress={() => {
+          setModalVisible(true);
+          setRejectedID(request.id);
+        }}
       >
         <Text className="text-white font-semibold">Reject</Text>
       </TouchableOpacity>

@@ -37,6 +37,7 @@ export default function InvitationsScreen() {
   const [toastMessage, setToastMessage] = useState(""); // Stores success/error message
   const [modalVisible, setModalVisible] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
+  const [rejectedID, setRejectedID] = useState(""); 
   const modalMessage = "Are you sure you want to reject this request?";
 
   const [rejectConfirmed, setRejectConfirmed] = useState(false);
@@ -121,6 +122,9 @@ export default function InvitationsScreen() {
                 setModalVisible={setModalVisible}
                 setToastMessage={setToastMessage}
                 setToastVisible={setToastVisible}
+                setRejectConfirmed={setRejectConfirmed}
+                setRejectedID={setRejectedID}
+                rejectedID={rejectedID}
                 rejectConfirmed={rejectConfirmed}
                 key={invitation.id}
                 invitation={invitation}

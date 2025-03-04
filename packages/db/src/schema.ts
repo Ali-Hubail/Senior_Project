@@ -35,6 +35,17 @@ export const users = pgTable("users", {
   isSubscribed: boolean("is_subscribed"),
 });
 
+export const profiles = pgTable("profiles", {
+  user_id: text("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  bio: text("bio"),
+  majorId: uuid("major_id")
+    .notNull()
+    .references(() => majors.id), // references the majors table
+  image: text("image"),
+});
+
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(),
   expiresAt: timestamp("expires_at").notNull(),
@@ -105,7 +116,7 @@ export const chirpUserRelation = relations(chirps, ({ one }) => ({
 //   eventDate: timestamp("event_date"), // Date and time of the event
 //   location: varchar("location", { length: 255 }), // Location of the event
 //   capacity: integer("capacity"), // Capacity of the event
-//   cancellationDeadline: timestamp("cancellation_deadline", {}), // Cancellation deadline
+//   cancellationDeadline: timunestamp("cancellation_deadline", {}), // Cancellation deadline
 // });
 export const events = pgTable("events", {
   id: uuid("id")
@@ -120,6 +131,27 @@ export const events = pgTable("events", {
   clubId: uuid("club_id")
     .notNull()
     .references(() => clubs.id),
+  image: text("image"),
+  created_at: timestamp("created_at").notNull().defaultNow(),
+  updated_at: timestamp("updated_at"),
+  deleted_at: timestamp("deleted_at"),
+});
+
+export const eventOwnerTypeEnum = pgEnum("event_owner_type", [
+  "club",
+  "department",
+  "administration",
+  "others",
+]);
+
+export const eventOwners = pgTable("event_owners", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("name").notNull(),
+  club_id: uuid("club_id").references(() => clubs.id), // Ensure you have a 'clubs' table defined
+  type: eventOwnerTypeEnum("type").notNull(),
+  image: text("image"),
 });
 
 // Capstone related schemas
@@ -132,7 +164,11 @@ export const ideas = pgTable("ideas", {
   description: text("description").notNull(),
   creatorId: text("creator_id")
     .notNull()
-    .references(() => users.id), // Adjusted to `text`
+    .references(() => users.id),
+  image: text("image"),
+  created_at: timestamp("created_at").notNull().defaultNow(),
+  updated_at: timestamp("updated_at"),
+  deleted_at: timestamp("deleted_at"),
 });
 
 export const ideaMembers = pgTable("idea_members", {

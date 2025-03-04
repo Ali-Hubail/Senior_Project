@@ -6,6 +6,7 @@ import {
   attendeeStatusEnum,
   clubMembers,
   clubs,
+  eventOwners,
   events,
   membershipRequest,
   users,
@@ -32,11 +33,13 @@ export const eventsRouter = {
         location: events.location,
         capacity: events.capacity,
         cancellationDeadline: events.cancellationDeadline,
-        clubId: events.clubId,
-        clubImage: clubs.image,
+        clubId: clubs.id,
+        type: eventOwners.type,
+        eventImage: eventOwners.image,
       })
       .from(events)
-      .leftJoin(clubs, eq(clubs.id, events.clubId))
+      .leftJoin(eventOwners, eq(eventOwners.id, events.eventOwnerId))
+      .leftJoin(clubs, eq(clubs.id, eventOwners.club_id))
       .orderBy(asc(events.eventDate));
     return allEvents;
   }),

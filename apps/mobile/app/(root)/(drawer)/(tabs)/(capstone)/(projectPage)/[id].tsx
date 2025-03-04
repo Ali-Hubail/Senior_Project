@@ -45,6 +45,7 @@ export default function IdeaPage() {
   const [toastMessage, setToastMessage] = useState(""); // Stores success/error message
   const [modalVisible, setModalVisible] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
+  const [rejectedID, setRejectedID] = useState(""); 
   const modalMessage = "Are you sure you want to reject this request?";
 
   const [rejectConfirmed, setRejectConfirmed] = useState(false);
@@ -266,6 +267,9 @@ export default function IdeaPage() {
                   setModalVisible={setModalVisible}
                   setToastMessage={setToastMessage}
                   setToastVisible={setToastVisible}
+                  setRejectConfirmed={setRejectConfirmed}
+                  setRejectedID={setRejectedID}
+                  rejectedID={rejectedID}
                   rejectConfirmed={rejectConfirmed}
                   key={request.id}
                   request={request}

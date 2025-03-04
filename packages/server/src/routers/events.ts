@@ -6,7 +6,6 @@ import {
   attendeeStatusEnum,
   clubMembers,
   clubs,
-  eventOwners,
   events,
   membershipRequest,
   users,
@@ -33,15 +32,34 @@ export const eventsRouter = {
         location: events.location,
         capacity: events.capacity,
         cancellationDeadline: events.cancellationDeadline,
-        clubId: clubs.id,
-        type: eventOwners.type,
-        eventImage: eventOwners.image,
+        clubId: events.clubId,
+        clubImage: clubs.image,
+        registeredCount: sql<number>`COALESCE(COUNT(attendances.id), 0)`.as(
+          "registeredCount",
+        ),
       })
       .from(events)
-      .leftJoin(eventOwners, eq(eventOwners.id, events.eventOwnerId))
-      .leftJoin(clubs, eq(clubs.id, eventOwners.club_id))
+      .leftJoin(clubs, eq(clubs.id, events.clubId))
+      .leftJoin(
+        attendances,
+        and(
+          eq(attendances.eventId, events.id),
+          eq(attendances.status, "Accepted"),
+        ),
+      )
+      .groupBy(events.id, clubs.image)
       .orderBy(asc(events.eventDate));
-    return allEvents;
+
+    allEvents.forEach((event) => {
+      console.log(
+        `Event ID: ${event.id}, Capacity: ${event.capacity}, Registered: ${event.registeredCount}`,
+      );
+    });
+
+    return allEvents.map((event) => ({
+      ...event,
+      isFull: event.registeredCount >= event.capacity!, // Ensure TypeScript doesn't complain
+    }));
   }),
 
   joinEvent: protectedProcedure
@@ -61,6 +79,12 @@ export const eventsRouter = {
           target: [attendances.eventId, attendances.userId],
         })
         .returning();
+
+      // If the insert didn't add a row, the user already joined the event
+      if (insertedAttendance.length === 0) {
+        throw new Error("You have already joined this event.");
+      }
+
       return insertedAttendance;
     }),
   updateStatus: protectedProcedure

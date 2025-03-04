@@ -229,6 +229,10 @@ export default function IdeaPage() {
               {/* Project Details */}
               <ProjectDetails project={project} />
               <ActionButton onPress={handleModify} userStatus="owner" />
+              {members.length === 1 ? (
+                <ActionButton onPress={handleModify} userStatus="owner-delete" />
+                ): (<ActionButton onPress={handleModify} userStatus="owner-leave" />)
+              }
             </ScrollView>
           </View>
         );

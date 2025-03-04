@@ -159,7 +159,7 @@ export default function CandidatesScreen() {
   };
 
   const inviteCandidate = () => {
-    if (ideaID === null) {
+    if (ideaID === "X") {
       setToastMessage("❌ You must create an idea before inviting candidates.");
       setToastVisible(true);
       setTimeout(() => setToastVisible(false), 3500);

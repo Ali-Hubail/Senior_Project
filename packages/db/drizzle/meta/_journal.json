@@ -43,6 +43,20 @@
       "when": 1739940149683,
       "tag": "0005_kind_forge",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1741115085625,
+      "tag": "0006_fancy_puppet_master",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1741117279045,
+      "tag": "0007_thankful_white_tiger",
+      "breakpoints": true
     }
   ]
 }

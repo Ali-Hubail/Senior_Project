@@ -4,7 +4,7 @@ import { protectedProcedure } from "../trpc";
 import { majors, profiles, users } from "@repo/db/schema";
 import { and, asc, eq, gte, lt, not, sql } from "drizzle-orm";
 
-export const profile = {
+export const profileRouter = {
   // Gets the current user's profile info (bio, major name, name, image)
   getProfile: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;

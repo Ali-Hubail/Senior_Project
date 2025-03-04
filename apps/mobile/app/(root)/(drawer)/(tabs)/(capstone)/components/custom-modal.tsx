@@ -8,19 +8,23 @@ import {
 } from "react-native";
 
 interface ModalProps {
+    children?: React.ReactNode;
     loading: boolean;
-    message: string;
+    message?: string;
     modalVisible: boolean;
     setModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
     onConfirm: () => void;
+    confirmMessage?: string;    
 }
 
 export default function CustomModal({
+    children,
     loading,
     message,
     modalVisible,
     setModalVisible,
     onConfirm,
+    confirmMessage,
     }: ModalProps) {
     // const utils = api.useUtils();
     // utils.capstone.getAllIdeas.refetch(); // Refresh the ideas list
@@ -37,7 +41,10 @@ export default function CustomModal({
         <Modal visible={modalVisible} transparent animationType="fade">
             <View className="flex-1 justify-center items-center bg-black/50">
                 <View className="bg-white p-5 rounded-lg items-center shadow-lg w-12/12">
-                    <Text className="text-lg font-bold mb-2">{message}</Text>
+                    {message && (
+                        <Text className="text-lg font-bold mb-0">{message}</Text>
+                    )}
+                    {children}
                     {/* Adjust container to space buttons */}
                     <View className="flex-row justify-center items-center mt-5 gap-4">
                         <TouchableOpacity
@@ -45,7 +52,8 @@ export default function CustomModal({
                             className="bg-green-500 px-4 py-2 rounded-lg"
                         >
                             <Text className="text-white font-bold">
-                                {loading ? <ActivityIndicator /> : "Confirm"}
+                                {loading ? <ActivityIndicator /> : 
+                                confirmMessage ? confirmMessage : "Confirm"}
                             </Text>
                         </TouchableOpacity>
                         <TouchableOpacity

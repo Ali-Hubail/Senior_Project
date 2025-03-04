@@ -1,0 +1,1 @@
+ALTER TABLE "event_owners" ADD COLUMN "image" text;

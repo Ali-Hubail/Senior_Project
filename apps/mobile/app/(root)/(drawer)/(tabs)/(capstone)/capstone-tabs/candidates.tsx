@@ -17,6 +17,7 @@ import { authClient } from "@/lib/auth-client";
 import CustomModal from "../components/custom-modal";
 import { getCandidates, getInvitationsCount, getMyIdeaId } from "../service";
 import CustomToast from "../components/custom-toast";
+import { set } from "react-hook-form";
 
 interface CandidateCardProps {
   index: number;
@@ -38,10 +39,12 @@ export default function CandidatesScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
 
-  const { invitationsCount, isLoading_iCount, isError_iCount } = getInvitationsCount(userId);
+  const { invitationsCount, isLoading_iCount, isError_iCount } =
+    getInvitationsCount(userId);
   const { ideaID, isLoading_ideaID, isError_ideaID } = getMyIdeaId(userId);
-  const { apiData_Candidates, isLoading_Candidates, isError_Candidates } = getCandidates(debouncedQuery);
-  
+  const { apiData_Candidates, isLoading_Candidates, isError_Candidates } =
+    getCandidates(debouncedQuery);
+
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
     setRefreshing(true);
@@ -50,11 +53,13 @@ export default function CandidatesScreen() {
   };
 
   const [modalVisible, setModalVisible] = useState(false);
-  const [candidate, setCandidate] = useState<CandidateCardProps["student"] | null>(null);
+  const [candidate, setCandidate] = useState<
+    CandidateCardProps["student"] | null
+  >(null);
 
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
-  
+
   useEffect(() => {
     const handler = setTimeout(() => {
       if (searchQuery.length >= 2) {
@@ -66,23 +71,24 @@ export default function CandidatesScreen() {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  const candidates: CandidateCardProps[] = apiData_Candidates?.map((candidate) => {
-    return {
-      index: Number(candidate.id),
-      student: {
-        id: candidate.id,
-        name: candidate.name,
-        major: candidate.major,
-        // image: candidate.image,
-        // description: candidate.description,
-        image:
-          "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
-        description:
-          "John is a software engineer with 5 years of experience in the tech industry.",
-      },
-      onPressSeeMore: () => showCandidateModal(candidate.id),
-    };
-  }) || [];
+  const candidates: CandidateCardProps[] =
+    apiData_Candidates?.map((candidate) => {
+      return {
+        index: Number(candidate.id),
+        student: {
+          id: candidate.id,
+          name: candidate.name,
+          major: candidate.major,
+          // image: candidate.image,
+          // description: candidate.description,
+          image:
+            "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+          description:
+            "John is a software engineer with 5 years of experience in the tech industry.",
+        },
+        onPressSeeMore: () => showCandidateModal(candidate.id),
+      };
+    }) || [];
 
   const showCandidateModal = (candidateID: string) => {
     const foundCandidate = candidates.find((c) => c.student.id === candidateID);
@@ -160,13 +166,14 @@ export default function CandidatesScreen() {
 
   const inviteCandidate = () => {
     if (ideaID === "X") {
+      setModalVisible(false);
       setToastMessage("❌ You must create an idea before inviting candidates.");
       setToastVisible(true);
       setTimeout(() => setToastVisible(false), 3500);
       return;
     }
     inviteToJoinTeam({ userId: candidate!.id, ideaId: ideaID });
-  }
+  };
 
   if (isLoading_Candidates) {
     return (
@@ -209,19 +216,21 @@ export default function CandidatesScreen() {
         </View>
         <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">
           <Text className="text-lg font-bold text-gray-800">
-          {/* {" "} */}
-          Results: {candidates.length}
+            {/* {" "} */}
+            Results: {candidates.length}
           </Text>
           <TouchableOpacity
             disabled={invitationsCount === 0}
             onPress={() => router.push("./(capstone)/(invitations)")}
           >
-            <Text className="text-green-600 text-md font-bold">Invitations &#40; {invitationsCount} &#41;</Text>
+            <Text className="text-green-600 text-md font-bold">
+              Invitations &#40; {invitationsCount} &#41;
+            </Text>
           </TouchableOpacity>
         </View>
         {/* Candidates */}
         {candidates.map((candidate, index) => {
-          return ( 
+          return (
             <CandidateCard
               key={candidate.student.id}
               index={candidate.index}

@@ -12,7 +12,7 @@ import { authClient } from "@/lib/auth-client";
 import { router } from "expo-router";
 import CustomModal from "../components/custom-modal";
 import CustomToast from "../components/custom-toast";
-import { projectPage_APIs } from "../apis";
+import { invitationPage_APIs } from "../apis";
 
 interface invitation {
   id: string;
@@ -27,7 +27,7 @@ export default function InvitationsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
     setRefreshing(true);
-    await projectPage_APIs(utils);
+    await invitationPage_APIs(utils);
     setRefreshing(false);
   };
 
@@ -37,7 +37,7 @@ export default function InvitationsScreen() {
   const [toastMessage, setToastMessage] = useState(""); // Stores success/error message
   const [modalVisible, setModalVisible] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
-  const [rejectedID, setRejectedID] = useState(""); 
+  const [rejectedID, setRejectedID] = useState("");
   const modalMessage = "Are you sure you want to reject this request?";
 
   const [rejectConfirmed, setRejectConfirmed] = useState(false);

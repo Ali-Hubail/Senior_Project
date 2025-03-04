@@ -77,11 +77,11 @@ const InvitationCard = ({
     },
     onError: () => {},
   });
-  function onAccept(userIid: string, ideaId: string) {
-    acceptInvitation({ ideaId: invitation.id!, userId: userID });
+  function onAccept(userId: string, ideaId: string) {
+    acceptInvitation({ ideaId: ideaId, userId: userId });
   }
-  function onReject(userIid: string, ideaId: string) {
-    rejectInvitation({ ideaId: invitation.id!, userId: userID });
+  function onReject(userId: string, ideaId: string) {
+    rejectInvitation({ ideaId: ideaId, userId: userId });
   }
 
   useEffect(() => {

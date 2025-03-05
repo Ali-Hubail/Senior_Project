@@ -13,7 +13,8 @@ export type Event = {
   location: string;
   capacity: number;
   cancellationDeadline: string;
-  clubImage: string;
+  eventImage: string; // ✅ Ensure this is used
+  ownerImage: string; // ✅ Ensure this is used
 };
 
 type EventCardProps = {
@@ -43,7 +44,11 @@ const EventCard = ({ event }: EventCardProps) => {
     <TouchableOpacity className="bg-white rounded-lg overflow-hidden shadow-md mx-4 my-2">
       {/* Event Image */}
       <Image
-        source={require("@/assets/images/favicon.png")}
+        source={
+          evt.eventImage
+            ? { uri: evt.eventImage } // ✅ Use event image if available
+            : require("@/assets/images/favicon.png") // ✅ Fallback image
+        }
         className="w-full h-48"
         resizeMode="cover"
       />
@@ -61,15 +66,17 @@ const EventCard = ({ event }: EventCardProps) => {
         {/* Container for Location, Date, and Join Button */}
         <View className="mt-3 flex-row justify-between items-center">
           <View className="mr-2">
+            {/* Owner Image (was clubImage) */}
             <Image
               source={
-                evt.clubImage
-                  ? { uri: evt.clubImage } // Use club image if available
-                  : require("@/assets/images/favicon.png") // Use placeholder if null
+                evt.ownerImage
+                  ? { uri: evt.ownerImage } // ✅ Use owner image if available
+                  : require("@/assets/images/favicon.png") // ✅ Fallback image
               }
               className="w-10 h-10 rounded-full bg-gray-300"
             />
           </View>
+
           {/* Left Side: Location & Date (Wrapped properly) */}
           <View className="flex-1 min-w-0">
             {/* Location */}

@@ -1,3 +1,4 @@
+// HomeScreen.tsx
 import { View, Text, FlatList, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,7 +15,7 @@ const HomeScreen = () => {
 
   const { data: events } = api.events.getAllEvents.useQuery();
 
-  // Separate events by type
+  // If events have an eventType property, consider adding it to your Event type definition.
   const universityEvents = events?.filter(
     (event) => event.eventType !== "club",
   );
@@ -81,7 +82,7 @@ const HomeScreen = () => {
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <View className="mr-2">
-              <EventCard event={{ Event: item }} />
+              <EventCard event={item} />
             </View>
           )}
         />
@@ -103,7 +104,7 @@ const HomeScreen = () => {
           showsVerticalScrollIndicator={true}
           renderItem={({ item }) => (
             <View className="mx-4 mb-4">
-              <EventCard event={{ Event: item }} />
+              <EventCard event={item} />
             </View>
           )}
           contentContainerStyle={{ paddingBottom: 20 }}

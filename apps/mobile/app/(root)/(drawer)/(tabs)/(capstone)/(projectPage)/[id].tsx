@@ -73,7 +73,7 @@ export default function IdeaPage() {
   } = api.capstone.getIdeaMembers.useQuery(id.toString());
 
   useEffect(() => {
-    ownerId = members?.find((member) => member.role === "Admin")!.id!;
+    ownerId = members?.find((member) => member.role === "Admin")?.id!;
     if (ownerId === userId) {
       setUserType("owner");
     } else if (isMember(userId, members)) {
@@ -167,7 +167,7 @@ export default function IdeaPage() {
         setTimeout(() => {
           setToastVisible(false);
           router.push("../../(capstone)");
-          projectPage_APIs(utils);
+          mainCapstonPage_APIs(utils);
         }, 3000);
       } else if (response.status === "error") {
         setToastMessage("❌ Failed to delete team!");
@@ -334,6 +334,7 @@ export default function IdeaPage() {
                   <ActionButton
                     onPress={handleDeleteIdea}
                     userStatus="owner-delete"
+                    loading={isLoading_deleteIdea}
                   />
                 ) : (
                   <ActionButton

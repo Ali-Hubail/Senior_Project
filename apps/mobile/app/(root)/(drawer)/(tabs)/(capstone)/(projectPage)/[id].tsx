@@ -24,7 +24,7 @@ export default function IdeaPage() {
   const { data: session } = authClient.useSession();
   const userId = session!.user!.id;
 
-  let ownerId: string = ""; 
+  let ownerId: string = "";
   const utils = api.useUtils();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -84,8 +84,7 @@ export default function IdeaPage() {
     setTimeout(() => {
       setLoading(false);
     }, 500);
-  }
-  , [apiData_members]);
+  }, [apiData_members]);
 
   const {
     data: apiData_requests,
@@ -155,6 +154,38 @@ export default function IdeaPage() {
     },
   });
 
+  const {
+    mutate: deleteIdea,
+    data: apiData_deleteIdea,
+    isPending: isLoading_deleteIdea,
+    isError: isError_deleteIdea,
+  } = api.capstone.deleteIdea.useMutation({
+    onSuccess: (response) => {
+      if (response.status === "success") {
+        setToastMessage("✅ You have delete the team successfully!");
+        setToastVisible(true);
+        setTimeout(() => {
+          setToastVisible(false);
+          router.push("../../(capstone)");
+          projectPage_APIs(utils);
+        }, 3000);
+      } else if (response.status === "error") {
+        setToastMessage("❌ Failed to delete team!");
+        setToastVisible(true);
+        setTimeout(() => {
+          setToastVisible(false);
+        }, 3000);
+      }
+    },
+    onError: (error) => {
+      setToastMessage("❌ Failed to delete team!");
+      setToastVisible(true);
+      setTimeout(() => {
+        setToastVisible(false);
+      }, 3000);
+    },
+  });
+
   const leaveTeamAdmin = async () => {
     const filteredMembers = members.filter((member) => member.id !== userId);
     const randomindex = Math.floor(Math.random() * filteredMembers.length);
@@ -166,12 +197,18 @@ export default function IdeaPage() {
       ideaId: project.id,
     });
   };
-  
+
   const leaveTeamMember = async () => {
     await leaveTeam({
       userId: userId,
       isAdmin: false,
       ideaId: project.id,
+    });
+  };
+  const deleteTeam = async () => {
+    await deleteIdea({
+      userId: userId,
+      capstoneId: project.id,
     });
   };
 
@@ -268,7 +305,7 @@ export default function IdeaPage() {
   };
 
   const handleDeleteIdea = () => {
-    
+    deleteTeam();
   };
 
   const rejectConfirmation = () => {

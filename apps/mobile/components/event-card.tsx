@@ -7,23 +7,23 @@ import { useState } from "react";
 export type Event = {
   isFull: boolean;
   id: string;
-  title: string;
-  description: string;
-  eventDate: string;
-  location: string;
-  capacity: number;
-  cancellationDeadline: string;
-  eventImage: string; // ✅ Ensure this is used
-  ownerImage: string; // ✅ Ensure this is used
+  title: string | null;
+  description: string | null;
+  eventDate: Date | null;
+  location: string | null;
+  capacity: number | null;
+  cancellationDeadline: Date | null;
+  eventImage: string | null;
+  ownerImage: string | null;
 };
 
 type EventCardProps = {
-  event: { Event: Event };
+  event: Event;
 };
 
 const EventCard = ({ event }: EventCardProps) => {
   const [isPending, setIsPending] = useState(false);
-  const evt = event.Event;
+  const evt = event;
 
   const { mutate } = api.events.joinEvent.useMutation({
     onSuccess: () => {
@@ -43,47 +43,56 @@ const EventCard = ({ event }: EventCardProps) => {
   return (
     <TouchableOpacity className="bg-white rounded-lg overflow-hidden shadow-md mx-4 my-2">
       {/* Event Image */}
-      <Image
-        source={
-          evt.eventImage
-            ? { uri: evt.eventImage } // ✅ Use event image if available
-            : require("@/assets/images/favicon.png") // ✅ Fallback image
-        }
-        className="w-full h-48"
-        resizeMode="cover"
-      />
+      {evt.eventImage ? (
+        <Image
+          source={{ uri: evt.eventImage }}
+          className="w-full h-48"
+          resizeMode="cover"
+        />
+      ) : (
+        <Image
+          source={require("@/assets/images/favicon.png")}
+          className="w-full h-48"
+          resizeMode="cover"
+        />
+      )}
 
       {/* Event Details */}
       <View className="p-4">
         {/* Title */}
-        <Text className="text-lg font-bold text-gray-900">{evt.title}</Text>
+        <Text className="text-lg font-bold text-gray-900">
+          {evt.title || "No Title"}
+        </Text>
 
         {/* Description */}
         <Text className="text-sm text-gray-600 mt-1" numberOfLines={2}>
-          {evt.description}
+          {evt.description || "No Description"}
         </Text>
 
         {/* Container for Location, Date, and Join Button */}
         <View className="mt-3 flex-row justify-between items-center">
           <View className="mr-2">
-            {/* Owner Image (was clubImage) */}
-            <Image
-              source={
-                evt.ownerImage
-                  ? { uri: evt.ownerImage } // ✅ Use owner image if available
-                  : require("@/assets/images/favicon.png") // ✅ Fallback image
-              }
-              className="w-10 h-10 rounded-full bg-gray-300"
-            />
+            {/* Owner Image */}
+            {evt.ownerImage ? (
+              <Image
+                source={{ uri: evt.ownerImage }}
+                className="w-10 h-10 rounded-full bg-gray-300"
+              />
+            ) : (
+              <Image
+                source={require("@/assets/images/favicon.png")}
+                className="w-10 h-10 rounded-full bg-gray-300"
+              />
+            )}
           </View>
 
-          {/* Left Side: Location & Date (Wrapped properly) */}
+          {/* Left Side: Location & Date */}
           <View className="flex-1 min-w-0">
             {/* Location */}
             <View className="flex-row items-center">
               <Ionicons name="location-outline" size={16} color="#6B7280" />
               <Text className="text-sm text-gray-500 ml-1 mr-4 truncate">
-                {evt.location}
+                {evt.location || "Location Unavailable"}
               </Text>
             </View>
 
@@ -91,12 +100,14 @@ const EventCard = ({ event }: EventCardProps) => {
             <View className="flex-row items-center mt-1">
               <Ionicons name="calendar-outline" size={16} color="#6B7280" />
               <Text className="text-sm text-gray-500 ml-1 mr-4">
-                {new Date(evt.eventDate).toDateString()}
+                {evt.eventDate
+                  ? new Date(evt.eventDate).toDateString()
+                  : "Date Unavailable"}
               </Text>
             </View>
           </View>
 
-          {/* Right Side: Join Button (Always on the Top Right) */}
+          {/* Right Side: Join Button */}
           <View className="ml-4">
             <JoinButton
               onPress={() => mutate({ eventID: evt.id })}

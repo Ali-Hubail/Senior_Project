@@ -72,10 +72,10 @@ export const clubsRouter = {
     .input(z.object({ clubID: z.string() }))
     .mutation(async ({ ctx, input }) => {
       if (!ctx.session) {
-        throw new Error("You must be logged in to join an event");
+        throw new Error("You must be logged in to join a club");
       }
 
-      const inserteMembershipRequest = await ctx.db
+      const insertedMembershipRequest = await ctx.db
         .insert(membershipRequest)
         .values({
           clubId: input.clubID,
@@ -85,8 +85,15 @@ export const clubsRouter = {
           target: [membershipRequest.clubId, membershipRequest.userId],
         })
         .returning();
-      return inserteMembershipRequest;
+
+      // If no row was inserted, it means the user has already joined the club.
+      if (insertedMembershipRequest.length === 0) {
+        throw new Error("You have already request to joine this club.");
+      }
+
+      return { joined: true, membership: insertedMembershipRequest[0] };
     }),
+
   updateJoinClubStatus: protectedProcedure
     .input(
       z.object({

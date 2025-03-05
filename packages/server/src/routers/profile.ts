@@ -54,4 +54,43 @@ export const profileRouter = {
 
       return result[0];
     }),
+
+  updateProfile: protectedProcedure
+    .input(
+      z.object({
+        name: z.string().min(1, "Name is required"),
+        bio: z.string().min(1, "Bio is required"),
+        image: z.string().url("Invalid URL").optional(),
+        major: z.string().min(1, "Major is required"),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const userId = ctx.session.user.id;
+      const { name, bio, image, major } = input;
+
+      // Update the profiles table with Drizzle ORM
+      await ctx.db
+        .update(profiles)
+        .set({
+          bio,
+          image,
+          majorId: major, // assuming major is provided as the major id from the dropdown
+        })
+        .where(eq(profiles.user_id, userId))
+        .execute();
+
+      // Update the user's name in the users table
+      await ctx.db
+        .update(users)
+        .set({ name })
+        .where(eq(users.id, userId))
+        .execute();
+
+      return { success: true };
+    }),
+
+  getMajors: protectedProcedure.query(async ({ ctx }) => {
+    const result = await ctx.db.select().from(majors).execute();
+    return result;
+  }),
 } satisfies TRPCRouterRecord;

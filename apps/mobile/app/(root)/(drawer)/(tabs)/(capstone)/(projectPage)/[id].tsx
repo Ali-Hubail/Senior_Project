@@ -45,7 +45,7 @@ export default function IdeaPage() {
   const [toastMessage, setToastMessage] = useState(""); // Stores success/error message
   const [modalVisible, setModalVisible] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
-  const [rejectedID, setRejectedID] = useState(""); 
+  const [rejectedID, setRejectedID] = useState("");
   const modalMessage = "Are you sure you want to reject this request?";
 
   const [rejectConfirmed, setRejectConfirmed] = useState(false);
@@ -105,6 +105,47 @@ export default function IdeaPage() {
 
   const requestToJoin = () => {
     requestToJoinTeam({ ideaId: project.id, userId: userId });
+  };
+
+  const {
+    mutate: leaveTeam,
+    data: apiData_leaveTeam,
+    isPending: isLoading_leaveTeam,
+    isError: isError_leaveTeam,
+  } = api.capstone.exitTeam.useMutation({
+    onSuccess: (response) => {
+      handleStatus(response.status);
+    },
+    onError: (error) => {
+      handleStatus("error");
+    },
+  });
+
+  const leaveTeamAdmin = async () => {
+    const filteredMembers = members.filter((member) => member.id !== userId);
+    const randomindex = Math.floor(Math.random() * filteredMembers.length);
+
+    await leaveTeam({
+      userId: userId,
+      newAdminId: filteredMembers[randomindex].id?.toString(),
+      isAdmin: true,
+      ideaId: project.id,
+    });
+    utils.capstone.getUserStatus.invalidate();
+    setTimeout(() => {
+      router.push("../../(capstone)");
+    }, 3500);
+  };
+  const leaveTeamMember = async () => {
+    await leaveTeam({
+      userId: userId,
+      isAdmin: false,
+      ideaId: project.id,
+    });
+    utils.capstone.getUserStatus.invalidate();
+    setTimeout(() => {
+      router.push("../../(capstone)");
+    }, 3500);
   };
 
   const handleStatus = (status: string) => {
@@ -201,10 +242,16 @@ export default function IdeaPage() {
     router.push("../(postIdea)");
   };
 
-  const handleLeave = () => {
+  const handleLeaveAdmin = () => {
     setToastMessage("Leaving the team...");
     setToastVisible(true);
-    setTimeout(() => setToastVisible(false), 3500);
+    setTimeout(() => leaveTeamAdmin(), 1000);
+  };
+
+  const handleLeaveMember = () => {
+    setToastMessage("Leaving the team...");
+    setToastVisible(true);
+    setTimeout(() => leaveTeamMember(), 1000);
   };
 
   const rejectConfirmation = () => {
@@ -228,11 +275,22 @@ export default function IdeaPage() {
 
               {/* Project Details */}
               <ProjectDetails project={project} />
-              <ActionButton onPress={handleModify} userStatus="owner" />
-              {members.length === 1 ? (
-                <ActionButton onPress={handleModify} userStatus="owner-delete" />
-                ): (<ActionButton onPress={handleModify} userStatus="owner-leave" />)
-              }
+              <View className="flex-row justify-between px-4">
+                <ActionButton onPress={handleModify} userStatus="owner" full />
+                {members.length === 1 ? (
+                  <ActionButton
+                    onPress={handleModify}
+                    userStatus="owner-delete"
+                    full
+                  />
+                ) : (
+                  <ActionButton
+                    onPress={handleLeaveAdmin}
+                    userStatus="owner-leave"
+                    full
+                  />
+                )}
+              </View>
             </ScrollView>
           </View>
         );
@@ -294,7 +352,7 @@ export default function IdeaPage() {
             <MembersDetails members={members} />
             <ActionButton
               loading={false}
-              onPress={handleLeave}
+              onPress={handleLeaveMember}
               userStatus="member"
             />
           </ScrollView>

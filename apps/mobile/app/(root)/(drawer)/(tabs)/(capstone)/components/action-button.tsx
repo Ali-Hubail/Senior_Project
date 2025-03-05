@@ -15,7 +15,7 @@ export default function ActionButton({
 }: ActionButtonProps) {
   if (userStatus === "owner") {
     return (
-      <View className="items-center justify-center ml-6 mr-6 mt-2 mb-2">
+      <View className="flex-1 mx-2 mb-5 mt-5">
         <TouchableOpacity
           className="bg-slate-500 py-3 w-full rounded-full flex items-center"
           onPress={onPress}
@@ -26,7 +26,7 @@ export default function ActionButton({
     );
   } else if (userStatus === "owner-leave") {
     return (
-      <View className="flex items-center justify-center ml-6 mr-6 mt-2 mb-4">
+      <View className="flex-1 mx-2 mb-5 mt-5">
         <TouchableOpacity
           className="bg-[#B71C1C] w-full py-3 rounded-full flex items-center"
           onPress={onPress}
@@ -39,7 +39,7 @@ export default function ActionButton({
     );
   } else if (userStatus === "owner-delete") {
     return (
-      <View className="flex items-center justify-center ml-6 mr-6 mt-2 mb-4">
+      <View className="flex-1 mx-2 mb-5 mt-5">
         <TouchableOpacity
           className="bg-[#B71C1C] w-full py-3 rounded-full flex items-center"
           onPress={onPress}

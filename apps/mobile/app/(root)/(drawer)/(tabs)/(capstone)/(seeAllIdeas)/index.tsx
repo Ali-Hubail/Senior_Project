@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { api } from "../../../../../../lib/trpc-client";
-import IdeaCard from "../components/idea-card";
+import IdeaCard from "../components/cards/idea-card";
 import { router } from "expo-router";
 import { authClient } from "@/lib/auth-client";
 import { allIdeasPage_APIs } from "../apis";
@@ -27,8 +27,6 @@ interface IdeaCardProps {
   title: string;
   description: string;
   image: string;
-  majors: string[];
-  majorColor: string;
   seats: string;
   seatsColor: string;
 }
@@ -91,8 +89,6 @@ const SeeAllIdeas: React.FC = () => {
       title: project.title,
       description: project.description,
       image: "https://via.placeholder.com/100",
-      majors: ["ME", "COE"],
-      majorColor: "#FEA400",
       seats: `${project.number_of_students ?? 0}/6`,
       seatsColor: getStudentColor(`${project.number_of_students ?? 0}`),
     })) || [];

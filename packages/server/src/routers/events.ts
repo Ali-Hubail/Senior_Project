@@ -6,6 +6,7 @@ import {
   attendeeStatusEnum,
   clubMembers,
   clubs,
+  eventOwners,
   events,
   membershipRequest,
   users,
@@ -33,12 +34,15 @@ export const eventsRouter = {
         capacity: events.capacity,
         cancellationDeadline: events.cancellationDeadline,
         clubId: events.clubId,
-        clubImage: clubs.image,
+        ownerImage: eventOwners.image,
+        eventImage: events.image,
+        eventType: eventOwners.type,
         registeredCount: sql<number>`COALESCE(COUNT(attendances.id), 0)`.as(
           "registeredCount",
         ),
       })
       .from(events)
+      .leftJoin(eventOwners, eq(events.owner_id, eventOwners.id))
       .leftJoin(clubs, eq(clubs.id, events.clubId))
       .leftJoin(
         attendances,
@@ -47,12 +51,18 @@ export const eventsRouter = {
           eq(attendances.status, "Accepted"),
         ),
       )
-      .groupBy(events.id, clubs.image)
+      .groupBy(
+        events.id,
+        clubs.image,
+        eventOwners.image,
+        events.image,
+        eventOwners.type,
+      )
       .orderBy(asc(events.eventDate));
 
     allEvents.forEach((event) => {
       console.log(
-        `Event ID: ${event.id}, Capacity: ${event.capacity}, Registered: ${event.registeredCount}`,
+        `Event ID: ${event.id}, Capacity: ${clubs.name}, Registered: ${event.registeredCount}`,
       );
     });
 

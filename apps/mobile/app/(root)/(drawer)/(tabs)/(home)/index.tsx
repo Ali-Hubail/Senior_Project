@@ -1,55 +1,38 @@
-import { chirpSchema } from "@repo/validators";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+// HomeScreen.tsx
+import { View, Text, FlatList, TouchableOpacity } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { cn } from "@repo/ui/lib/utils";
+import { Tabs, useRouter } from "expo-router";
 
 import { authClient } from "@/lib/auth-client";
-import {
-  Alert,
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  Image,
-  FlatList,
-} from "react-native";
-import { Redirect, router, Tabs, useRouter } from "expo-router";
 import { api } from "@/lib/trpc-client";
 import EventCard from "@/components/event-card";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { events } from "@repo/db/schema";
-
-// Get the device's screen width
 
 const HomeScreen = () => {
   const { top } = useSafeAreaInsets();
   const { data: session } = authClient.useSession();
   const router = useRouter();
 
-  const utils = api.useUtils();
-  const {
-    data: events,
-    isPending: eventsPending,
-    isError: eventsError,
-  } = api.events.getAllEvents.useQuery();
+  const { data: events } = api.events.getAllEvents.useQuery();
+
+  // If events have an eventType property, consider adding it to your Event type definition.
+  const universityEvents = events?.filter(
+    (event) => event.eventType !== "club",
+  );
+  const clubEvents = events?.filter((event) => event.eventType === "club");
 
   return (
-    <>
+    <View className="flex-1 bg-white">
       <Tabs.Screen
         name="(home)"
         options={{
           headerShown: true,
-          header: () => {
-            return (
-              <View
-                style={{ backgroundColor: "white", paddingTop: top + 20 }}
-                className="flex-row items-center justify-center gap-4"
-              >
+          header: () => (
+            <View
+              style={{ paddingTop: top }}
+              className="bg-white px-4 flex-row items-center justify-between"
+            >
+              <View className="flex-row items-center space-x-2">
                 <Ionicons
                   name="person-circle-outline"
                   size={32}
@@ -60,58 +43,74 @@ const HomeScreen = () => {
                   size={32}
                   color="black"
                 />
-                <View className="flex-col justify-center">
-                  <Text className="text-black text-2xl">
-                    <Text className="text-green-700">Welcome&nbsp;</Text>
-                    {session?.user.name}
-                  </Text>
-                  <Text className="text-gray-400 text-xl">
-                    What do you want to see today?
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() =>
-                    router.push(
-                      "/(root)/(drawer)/(tabs)/(home)/(user-event)/upcoming",
-                    )
-                  }
-                >
-                  <Ionicons name="calendar-outline" size={32} color="green" />
-                </Pressable>
               </View>
-            );
-          },
+              <View className="flex-1 mx-2">
+                <Text className="text-2xl">
+                  <Text className="text-green-700">Welcome </Text>
+                  {session?.user.name}
+                </Text>
+                <Text className="text-gray-400 text-lg">
+                  What do you want to see today?
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() =>
+                  router.push(
+                    "/(root)/(drawer)/(tabs)/(home)/(user-event)/upcoming",
+                  )
+                }
+              >
+                <Ionicons name="calendar-outline" size={32} color="green" />
+              </TouchableOpacity>
+            </View>
+          ),
         }}
       />
-      <View className={"p-4"}>
-        <View className="flex flex-row justify-between items-center">
-          <Text className="text-2xl font-bold">Univeristy Events</Text>
 
-          <TouchableOpacity>
-            <Text className="text-green-700">See All</Text>
-          </TouchableOpacity>
-        </View>
-        <View className="justify-center items-center">
-          <Image
-            source={require("@/assets/images/adaptive-icon.png")}
-            className="w-80 h-80 rounded-lg "
-            resizeMode="cover"
-          />
-        </View>
-        <View className="flex flex-row justify-between items-center">
-          <Text className="text-2xl font-bold">Clubs Events</Text>
+      {/* University Events Section */}
+      <View className="p-4">
+        <View className="flex-row justify-between items-center mb-2">
+          <Text className="text-2xl font-bold">University Events</Text>
           <TouchableOpacity>
             <Text className="text-green-700">See All</Text>
           </TouchableOpacity>
         </View>
         <FlatList
-          data={events}
+          data={universityEvents}
+          horizontal
+          showsHorizontalScrollIndicator={true}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <EventCard event={{ Event: item }} />}
-          contentContainerStyle={{ paddingBottom: 20 }} // Optional padding for spacing
+          renderItem={({ item }) => (
+            <View className="mr-2">
+              <EventCard event={item} />
+            </View>
+          )}
         />
       </View>
-    </>
+
+      {/* Club Events Section */}
+      <View className="flex-1">
+        <View className="p-4">
+          <View className="flex-row justify-between items-center mb-2">
+            <Text className="text-2xl font-bold">Club Events</Text>
+            <TouchableOpacity>
+              <Text className="text-green-700">See All</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        <FlatList
+          data={clubEvents}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={true}
+          renderItem={({ item }) => (
+            <View className="mx-4 mb-4">
+              <EventCard event={item} />
+            </View>
+          )}
+          contentContainerStyle={{ paddingBottom: 20 }}
+        />
+      </View>
+    </View>
   );
 };
 

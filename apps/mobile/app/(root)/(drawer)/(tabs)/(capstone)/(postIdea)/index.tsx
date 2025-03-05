@@ -41,13 +41,13 @@ export default function PostIdea() {
     const { mutate: postIdea, isPending: isLoading_postIdea } = api.capstone.postIdea.useMutation({
         onSuccess: (response) => {
             if (response.status === "success") {
-                utils.capstone.getAllIdeas.invalidate();
-                utils.capstone.getUserStatus.invalidate();
                 setToastMessage("✅ Idea created successfully!");
                 setToastVisible(true);
                 setTimeout(() => {
                     setToastVisible(false);
                     router.push("../");
+                    utils.capstone.getAllIdeas.invalidate();
+                    utils.capstone.getUserStatus.invalidate();
                 }, 1500);
                 setTitle(""); 
                 setDescription("");
@@ -68,14 +68,14 @@ export default function PostIdea() {
     // Mutation to modify an existing idea
     const { mutate: modifyIdea, isPending: isLoading_modifyIdea } = api.capstone.modifyIdea.useMutation({
         onSuccess: () => {
-            utils.capstone.getAllIdeas.invalidate();
-            utils.capstone.getUserStatus.invalidate();
-            utils.capstone.getIdeaById.invalidate();
             setToastMessage("✅ Idea modified successfully!");
             setToastVisible(true);
             setTimeout(() => {
                 setToastVisible(false);
                 router.push("../");
+                utils.capstone.getAllIdeas.invalidate();
+                utils.capstone.getUserStatus.invalidate();
+                utils.capstone.getIdeaById.invalidate();
             }, 1500);
         },
         onError: (error) => {

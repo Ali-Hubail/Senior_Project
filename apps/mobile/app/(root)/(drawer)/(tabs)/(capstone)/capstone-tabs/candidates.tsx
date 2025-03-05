@@ -1,9 +1,273 @@
-import { View, Text } from "react-native";
+import { Feather, Ionicons } from "@expo/vector-icons";
+import {
+  View,
+  Text,
+  ScrollView,
+  RefreshControl,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
+import CandidateCard from "../components/cards/candidate-card";
+import { useEffect, useState } from "react";
+import { api } from "../../../../../../lib/trpc-client";
+import { candidatePage_APIs } from "../apis";
+import { router } from "expo-router";
+import { authClient } from "@/lib/auth-client";
+import CustomModal from "../components/custom-modal";
+import { getCandidates, getInvitationsCount, getMyIdeaId } from "../service";
+import CustomToast from "../components/custom-toast";
+import { set } from "react-hook-form";
+
+interface CandidateCardProps {
+  index: number;
+  student: {
+    id: string;
+    name: string;
+    major: string | null;
+    image: string;
+    description: string;
+  };
+  onPressSeeMore: (index: number) => void;
+}
 
 export default function CandidatesScreen() {
+  const utils = api.useUtils();
+  const { data: session } = authClient.useSession();
+  const userId = session!.user!.id;
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  const { invitationsCount, isLoading_iCount, isError_iCount } =
+    getInvitationsCount(userId);
+  const { ideaID, isLoading_ideaID, isError_ideaID } = getMyIdeaId(userId);
+  const { apiData_Candidates, isLoading_Candidates, isError_Candidates } =
+    getCandidates(debouncedQuery);
+
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await candidatePage_APIs(utils);
+    setRefreshing(false);
+  };
+
+  const [modalVisible, setModalVisible] = useState(false);
+  const [candidate, setCandidate] = useState<
+    CandidateCardProps["student"] | null
+  >(null);
+
+  const [toastVisible, setToastVisible] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (searchQuery.length >= 2) {
+        setDebouncedQuery(searchQuery);
+      } else if (searchQuery.length <= 1) {
+        setDebouncedQuery("");
+      }
+    }, 1000);
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
+
+  const candidates: CandidateCardProps[] =
+    apiData_Candidates?.map((candidate) => {
+      return {
+        index: Number(candidate.id),
+        student: {
+          id: candidate.id,
+          name: candidate.name,
+          major: candidate.major,
+          // image: candidate.image,
+          // description: candidate.description,
+          image:
+            "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+          description:
+            "John is a software engineer with 5 years of experience in the tech industry.",
+        },
+        onPressSeeMore: () => showCandidateModal(candidate.id),
+      };
+    }) || [];
+
+  const showCandidateModal = (candidateID: string) => {
+    const foundCandidate = candidates.find((c) => c.student.id === candidateID);
+    if (foundCandidate) {
+      setCandidate(foundCandidate.student);
+    }
+  };
+
+  useEffect(() => {
+    if (candidate) {
+      setModalVisible(true);
+    }
+  }, [candidate]);
+
+  const {
+    mutate: inviteToJoinTeam,
+    data: apiData_inviteToJoin,
+    isPending: isLoading_inviteToJoin,
+    isError: isError_inviteToJoin,
+  } = api.capstone.inviteStudent.useMutation({
+    onSuccess: (response) => {
+      handleStatus(response.status);
+    },
+    onError: (error) => {
+      setToastMessage("❌ Failed to send invitation: ");
+      setModalVisible(false);
+      setToastVisible(true);
+      setTimeout(() => setToastVisible(false), 3000);
+    },
+  });
+
+  const handleStatus = (status: string) => {
+    let message = "";
+
+    switch (status) {
+      case "incomplete_profile":
+        message =
+          "❌ User profile is incomplete. User must select a major in profile settings.";
+        break;
+      case "not_in_capstone_program":
+        message =
+          "❌ User is not eligible for the capstone program. User major is not part of the approved capstone program.";
+        break;
+      case "team_member":
+        message =
+          "❌ User is  already a member of another capstone team. User cannot join multiple teams.";
+        break;
+      case "idea_owner":
+        message =
+          "❌ User already own an idea. User cannot join another team as a participant.";
+        break;
+      case "department_limit_reached":
+        message =
+          "❌ User department has reached the maximum number of teams allowed. User cannot join this team.";
+        break;
+      case "team_full":
+        message = "❌ The team is full. User cannot join this team.";
+        break;
+      case "already_invited":
+        message = "❌ You have already invited this user to join this team.";
+        break;
+      case "request_successful":
+        message = "✅ Invitation sent successfully!";
+        break;
+      default:
+        message = "❌ Unknown error occurred.";
+        break;
+    }
+
+    setToastMessage(message);
+    setModalVisible(false);
+    setToastVisible(true);
+    setTimeout(() => setToastVisible(false), 3500);
+  };
+
+  const inviteCandidate = () => {
+    if (ideaID === "X") {
+      setModalVisible(false);
+      setToastMessage("❌ You must create an idea before inviting candidates.");
+      setToastVisible(true);
+      setTimeout(() => setToastVisible(false), 3500);
+      return;
+    }
+    inviteToJoinTeam({ userId: candidate!.id, ideaId: ideaID });
+  };
+
+  if (isLoading_Candidates) {
+    return (
+      <View className="flex-1 justify-center items-center bg-gray-100">
+        <ActivityIndicator size="large" color="#00ff00" />
+        <Text>Loading candidates...</Text>
+      </View>
+    );
+  }
+
+  if (isError_Candidates) {
+    return (
+      <View className="flex-1 justify-center items-center bg-gray-100">
+        <Text className="text-red-500">
+          Failed to load candidates. Please try again later.
+        </Text>
+      </View>
+    );
+  }
+
   return (
-    <View className="flex-1 justify-center items-center bg-gray-100">
-      <Text className="text-2xl font-bold">Candidates Page</Text>
+    <View className="flex-1 bg-gray-100">
+      <ScrollView
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        {/* Search Bar */}
+        <View className="flex-row items-center bg-white rounded-2xl pr-3 pl-3 pt-2 pb-2 mx-4 mt-2 mb-2">
+          <TextInput
+            placeholder="Search"
+            className="flex-1 text-base text-gray-600"
+            placeholderTextColor="#9ca3af"
+            value={searchQuery}
+            onChangeText={(text) => setSearchQuery(text)}
+          />
+          <TouchableOpacity>
+            <Feather name="search" size={20} color="#9ca3af" />
+          </TouchableOpacity>
+        </View>
+        <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">
+          <Text className="text-lg font-bold text-gray-800">
+            {/* {" "} */}
+            Results: {candidates.length}
+          </Text>
+          <TouchableOpacity
+            disabled={invitationsCount === 0}
+            onPress={() => router.push("./(capstone)/(invitations)")}
+          >
+            <Text className="text-green-600 text-md font-bold">
+              Invitations &#40; {invitationsCount} &#41;
+            </Text>
+          </TouchableOpacity>
+        </View>
+        {/* Candidates */}
+        {candidates.map((candidate, index) => {
+          return (
+            <CandidateCard
+              key={candidate.student.id}
+              index={candidate.index}
+              student={candidate.student}
+              onPressSeeMore={candidate.onPressSeeMore}
+            />
+          );
+        })}
+      </ScrollView>
+      <CustomModal
+        loading={isLoading_inviteToJoin}
+        modalVisible={modalVisible}
+        setModalVisible={setModalVisible}
+        onConfirm={() => inviteCandidate()}
+        confirmMessage="Invite"
+      >
+        {candidate && (
+          <View className="flex-col items-center">
+            {/* Image */}
+            <View className="w-32 h-32 border-2 border-green-500  rounded-full flex items-center justify-center mt-3">
+              <Ionicons name="person" size={64} color="#4CAF50" />
+            </View>
+            {/* Text Content */}
+            <View className="flex-row">
+              <Text className="text-lg font-bold">{candidate.name} - </Text>
+              <Text className="text-lg font-bold">{candidate.major}</Text>
+            </View>
+            <Text className="text-md">{candidate.description}</Text>
+          </View>
+        )}
+      </CustomModal>
+      <CustomToast
+        visible={toastVisible}
+        message={toastMessage}
+        duration={3500}
+        onHide={() => setToastVisible(false)}
+      />
     </View>
   );
 }

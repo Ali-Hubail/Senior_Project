@@ -5,6 +5,7 @@ import {
   Switch,
   TouchableOpacity,
   SafeAreaView,
+  Pressable,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { authClient } from "@/lib/auth-client";
@@ -72,7 +73,13 @@ const SettingsScreen = () => {
             {session?.user?.name || "User"}
           </Text>
         </View>
-        <Text className="text-green-600 text-sm">Edit profile</Text>
+        <Pressable
+          onPress={() =>
+            router.push("/(root)/(drawer)/(tabs)/(profile)/editProfile")
+          }
+        >
+          <Text className="text-green-600 text-sm">Edit profile</Text>
+        </Pressable>
       </TouchableOpacity>
 
       {/* Menu Items */}

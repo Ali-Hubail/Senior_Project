@@ -8,7 +8,7 @@ import {
 import { api } from "../../../../../../lib/trpc-client";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "expo-router";
-import TeamCard from "./team-card";
+import TeamCard from "./cards/team-card";
 
 export default function TopSection() {
   const router = useRouter();

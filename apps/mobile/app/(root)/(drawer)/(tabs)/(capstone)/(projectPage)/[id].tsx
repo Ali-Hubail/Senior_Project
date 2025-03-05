@@ -15,11 +15,16 @@ import ProjectDetails from "../components/project-details";
 import MembersDetails from "../components/members-details";
 import ActionButton from "../components/action-button";
 import CustomToast from "../components/custom-toast";
-import RequestCard from "../components/request-card";
+import RequestCard from "../components/cards/request-card";
 import CustomModal from "../components/custom-modal";
 import { mainCapstonPage_APIs, projectPage_APIs } from "../apis";
 
 export default function IdeaPage() {
+  const { id } = useLocalSearchParams();
+  const { data: session } = authClient.useSession();
+  const userId = session!.user!.id;
+
+  let ownerId: string = "";
   const utils = api.useUtils();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -37,17 +42,17 @@ export default function IdeaPage() {
     description: string;
   }
 
-  const { id } = useLocalSearchParams();
-  const { data: session } = authClient.useSession();
-  const userId = session!.user!.id;
-
   const [toastVisible, setToastVisible] = useState(false); // Controls the modal visibility
   const [toastMessage, setToastMessage] = useState(""); // Stores success/error message
   const [modalVisible, setModalVisible] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
+  const [rejectedID, setRejectedID] = useState("");
+  const [loading, setLoading] = useState(true);
   const modalMessage = "Are you sure you want to reject this request?";
 
   const [rejectConfirmed, setRejectConfirmed] = useState(false);
+
+  const [userType, setUserType] = useState("");
 
   const {
     data: apiData_project,
@@ -55,21 +60,32 @@ export default function IdeaPage() {
     isError: isError_project,
   } = api.capstone.getIdeaById.useQuery(id.toString());
 
-  useEffect(() => {
-    if (apiData_project || isLoading_project || isError_project) {
-      mainCapstonPage_APIs(utils);
-    }
-  }, [apiData_project]);
+  // useEffect(() => {
+  //   if (apiData_project || isLoading_project || isError_project) {
+  //     mainCapstonPage_APIs(utils);
+  //   }
+  // }, [apiData_project]);
+
   const {
     data: apiData_members,
     isPending: isLoading_members,
     isError: isError_members,
   } = api.capstone.getIdeaMembers.useQuery(id.toString());
-  const {
-    data: apiData_owner,
-    isPending: isLoading_owner,
-    isError: isError_owner,
-  } = api.capstone.getOwnerIdea.useQuery(userId.toString());
+
+  useEffect(() => {
+    ownerId = members?.find((member) => member.role === "Admin")?.id!;
+    if (ownerId === userId) {
+      setUserType("owner");
+    } else if (isMember(userId, members)) {
+      setUserType("member");
+    } else {
+      setUserType("guest");
+    }
+    setTimeout(() => {
+      setLoading(false);
+    }, 500);
+  }, [apiData_members]);
+
   const {
     data: apiData_requests,
     isPending: isLoading_requests,
@@ -104,6 +120,96 @@ export default function IdeaPage() {
 
   const requestToJoin = () => {
     requestToJoinTeam({ ideaId: project.id, userId: userId });
+  };
+
+  const {
+    mutate: leaveTeam,
+    data: apiData_leaveTeam,
+    isPending: isLoading_leaveTeam,
+    isError: isError_leaveTeam,
+  } = api.capstone.exitTeam.useMutation({
+    onSuccess: (response) => {
+      if (response.status === "success") {
+        setToastMessage("✅ You have left the team successfully!");
+        setToastVisible(true);
+        setTimeout(() => {
+          setToastVisible(false);
+          router.push("../../(capstone)");
+          projectPage_APIs(utils);
+        }, 3000);
+      } else if (response.status === "error") {
+        setToastMessage("❌ Failed to leave team!");
+        setToastVisible(true);
+        setTimeout(() => {
+          setToastVisible(false);
+        }, 3000);
+      }
+    },
+    onError: (error) => {
+      setToastMessage("❌ Failed to leave team!");
+      setToastVisible(true);
+      setTimeout(() => {
+        setToastVisible(false);
+      }, 3000);
+    },
+  });
+
+  const {
+    mutate: deleteIdea,
+    data: apiData_deleteIdea,
+    isPending: isLoading_deleteIdea,
+    isError: isError_deleteIdea,
+  } = api.capstone.deleteIdea.useMutation({
+    onSuccess: (response) => {
+      if (response.status === "success") {
+        setToastMessage("✅ You have delete the team successfully!");
+        setToastVisible(true);
+        setTimeout(() => {
+          setToastVisible(false);
+          router.push("../../(capstone)");
+          mainCapstonPage_APIs(utils);
+        }, 3000);
+      } else if (response.status === "error") {
+        setToastMessage("❌ Failed to delete team!");
+        setToastVisible(true);
+        setTimeout(() => {
+          setToastVisible(false);
+        }, 3000);
+      }
+    },
+    onError: (error) => {
+      setToastMessage("❌ Failed to delete team!");
+      setToastVisible(true);
+      setTimeout(() => {
+        setToastVisible(false);
+      }, 3000);
+    },
+  });
+
+  const leaveTeamAdmin = async () => {
+    const filteredMembers = members.filter((member) => member.id !== userId);
+    const randomindex = Math.floor(Math.random() * filteredMembers.length);
+
+    await leaveTeam({
+      userId: userId,
+      newAdminId: filteredMembers[randomindex].id?.toString(),
+      isAdmin: true,
+      ideaId: project.id,
+    });
+  };
+
+  const leaveTeamMember = async () => {
+    await leaveTeam({
+      userId: userId,
+      isAdmin: false,
+      ideaId: project.id,
+    });
+  };
+  const deleteTeam = async () => {
+    await deleteIdea({
+      userId: userId,
+      capstoneId: project.id,
+    });
   };
 
   const handleStatus = (status: string) => {
@@ -158,7 +264,7 @@ export default function IdeaPage() {
     setTimeout(() => setToastVisible(false), 3500);
   };
 
-  if (isLoading_project || isLoading_members) {
+  if (isLoading_project || isLoading_members || loading) {
     return (
       <View className="flex-1 justify-center items-center bg-gray-100">
         <ActivityIndicator size="large" color="#00ff00" />
@@ -177,18 +283,8 @@ export default function IdeaPage() {
     );
   }
 
-  const userType = () => {
-    if (apiData_owner?.id === project.id) {
-      return "owner";
-    } else if (isMember(userId, members)) {
-      return "member";
-    } else {
-      return "guest";
-    }
-  };
-
   function isMember(id: string, members: Member[]): boolean {
-    for (let i = 0; i < members.length; i++) {
+    for (let i = 0; i < members?.length; i++) {
       if (members[i].id === id) {
         return true;
       }
@@ -200,20 +296,25 @@ export default function IdeaPage() {
     router.push("../(postIdea)");
   };
 
-  const handleLeave = () => {
-    setToastMessage("Leaving the team...");
-    setToastVisible(true);
-    setTimeout(() => setToastVisible(false), 3500);
+  const handleLeaveAdmin = () => {
+    leaveTeamAdmin();
+  };
+
+  const handleLeaveMember = () => {
+    leaveTeamMember();
+  };
+
+  const handleDeleteIdea = () => {
+    deleteTeam();
   };
 
   const rejectConfirmation = () => {
     setRejectConfirmed(true);
     setModalLoading(true);
-    // setModalVisible(false);
   };
 
   const content = () => {
-    if (userType() === "owner") {
+    if (userType === "owner") {
       if (activeTab === "Project Details") {
         return (
           <View>
@@ -227,7 +328,22 @@ export default function IdeaPage() {
 
               {/* Project Details */}
               <ProjectDetails project={project} />
-              <ActionButton onPress={handleModify} userStatus="owner" />
+              <View className="flex-row justify-between px-4">
+                <ActionButton onPress={handleModify} userStatus="owner" full />
+                {members.length === 1 ? (
+                  <ActionButton
+                    onPress={handleDeleteIdea}
+                    userStatus="owner-delete"
+                    loading={isLoading_deleteIdea}
+                  />
+                ) : (
+                  <ActionButton
+                    onPress={handleLeaveAdmin}
+                    userStatus="owner-leave"
+                    loading={isLoading_leaveTeam}
+                  />
+                )}
+              </View>
             </ScrollView>
           </View>
         );
@@ -266,6 +382,9 @@ export default function IdeaPage() {
                   setModalVisible={setModalVisible}
                   setToastMessage={setToastMessage}
                   setToastVisible={setToastVisible}
+                  setRejectConfirmed={setRejectConfirmed}
+                  setRejectedID={setRejectedID}
+                  rejectedID={rejectedID}
                   rejectConfirmed={rejectConfirmed}
                   key={request.id}
                   request={request}
@@ -276,7 +395,7 @@ export default function IdeaPage() {
           </View>
         );
       }
-    } else if (userType() === "member") {
+    } else if (userType === "member") {
       return (
         <View>
           <ScrollView className="bg-white shadow-md">
@@ -285,9 +404,9 @@ export default function IdeaPage() {
             {/* Members Details */}
             <MembersDetails members={members} />
             <ActionButton
-              loading={false}  
-              onPress={handleLeave} 
-              userStatus="member" 
+              loading={isLoading_leaveTeam}
+              onPress={handleLeaveMember}
+              userStatus="member"
             />
           </ScrollView>
         </View>

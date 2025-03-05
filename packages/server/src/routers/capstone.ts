@@ -1,7 +1,7 @@
 import { TRPCRouterRecord } from '@trpc/server';
 import { protectedProcedure } from '../trpc';
 import { z } from 'zod';
-import { sql, asc, eq, and } from 'drizzle-orm';
+import { sql, asc, eq, and, isNull, isNotNull, inArray, or, ilike } from 'drizzle-orm';
 import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest, users, majors, departments } from '../../../db/src/schema'; // Import the ideas schema
 
 //* validation schemas
@@ -65,7 +65,8 @@ type TeamRequestStatus =
     | { status: "team_full" }
     | { status: "department_limit_reached" }
     | { status: "valid_request" }
-    | { status: "already_requested" };
+    | { status: "already_requested" }
+    | { status: "already_invited" };
 
 
 
@@ -278,6 +279,107 @@ export const capstoneRouter = {
 
         return membershipRequests;
     }), 
+
+    getAllStudents: protectedProcedure
+    .query(async ({ ctx }) => {
+        const allowedMajors = Object.keys(CAPSTONE_DEPARTMENTS); // Extract allowed department codes
+
+        const students = await ctx.db
+        .select({
+            id: users.id,
+            name: users.name,
+            major: users.major,
+            // TODO: the biography, profile image, should be returned once the profile table has been created
+        })
+        .from(users)
+        .leftJoin(ideaMembers, eq(users.id, ideaMembers.user_id)) 
+        .where(and(
+            isNull(ideaMembers.user_id), // Ensure the student is not in the ideaMembers table
+            isNotNull(users.major), // Ensure major is not NULL in the users table
+            inArray(users.major, allowedMajors) // Ensure major is one of the CAPSTONE_DEPARTMENTS keys
+        )) 
+        .execute();
+
+        return students;
+    }),
+
+    searchStudents: protectedProcedure
+    .input(z.object({ searchTerm: z.string().min(2).max(50) })) // Validate input with minimum 2 characters and maximum 50 characters
+    .query(async ({ ctx, input }) => {
+        const allowedMajors = Object.keys(CAPSTONE_DEPARTMENTS); // Extract allowed department codes
+
+        const students = await ctx.db
+        .select({
+            id: users.id,
+            name: users.name,
+            email: users.email,
+            major: users.major,
+            ideaMemberId: ideaMembers.user_id, // Checking if they are in ideaMembers
+            role: ideaMembers.role, // To determine if they are an idea owner
+        })
+        .from(users)
+        .leftJoin(ideaMembers, eq(users.id, ideaMembers.user_id)) // Join with ideaMembers to check team membership
+        .where(
+            or(
+                ilike(users.name, `%${input.searchTerm}%`), // Case-insensitive search by name
+                ilike(users.email, `%${input.searchTerm}%`) // Case-insensitive search by email
+            )
+        )
+        .execute();
+
+        // Process results to determine the status
+        return students.map(student => {
+            let status: UserStatus;
+
+            if (!student.major) {
+                status = { status: "incomplete_profile" };
+            } else if (!allowedMajors.includes(student.major)) {
+                status = { status: "not_in_capstone_program" };
+            } else if (!student.ideaMemberId) {
+                status = { status: "new_user" };
+            } else if (student.role === "Admin") {
+                status = { status: "idea_owner" };
+            } else {
+                status = { status: "team_member" };
+            }
+
+            return {
+                id: student.id,
+                name: student.name,
+                email: student.email,
+                major: student.major,
+                status: status.status, // Fix assignment to status
+            };
+        });
+    }),
+
+    getInvitations: protectedProcedure
+    .input(z.string())
+    .query(async ({ ctx, input }) => { // the input is the user id
+
+        const invitations = await ctx.db
+        .select({
+            id: ideas.id,
+            title: ideas.title,
+            // TODO: return the image of the idea once the upload service is available
+            requested_at: ideaRequests.requested_at,
+        })
+        .from(ideaRequests)
+        .where(
+        and(
+            eq(ideaRequests.user_id, input),
+            eq(ideaRequests.status, "pending")
+            )   
+        )
+        .innerJoin(
+            ideas,
+            eq(ideaRequests.idea_id, ideas.id)
+        )
+        .execute();
+
+    return invitations;
+}),
+
     
     // * POST endpoints
 
@@ -355,6 +457,41 @@ export const capstoneRouter = {
         await ctx.db.insert(capstoneMembershipRequest).values({
             user_id: input.userId,
             capstone_id: input.ideaId,
+            status: "pending",
+            // requested_at: new Date(),
+        }).execute();
+
+        return { status: "request_successful" };
+    }),
+
+    inviteStudent: protectedProcedure
+    .input(z.object({ideaId: z.string(), userId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+
+
+        // Run the prerequisite checks
+        const profileStatus = await userStatusHelpers.checkUserHasMajor(ctx, input.userId);
+        if (profileStatus) return profileStatus;
+
+        const eligibilityStatus = await userStatusHelpers.checkUserEligibility(ctx, input.userId);
+        if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
+
+        const ideaStatus = await userStatusHelpers.checkUserHasPostedIdea(ctx, input.userId);
+        if (ideaStatus) return ideaStatus;
+
+        const teamStatus = await userStatusHelpers.checkUserIsNotInAnotherTeam(ctx, input.userId);
+        if (teamStatus) return teamStatus;
+
+        const teamCheck = await teamHelpers.checkTeamComposition(ctx, input.ideaId, eligibilityStatus.major!);
+        if (teamCheck.status !== "valid_request") return teamCheck;
+
+        const existingRequestStatus = await teamHelpers.checkExistingInvitation(ctx, input.userId, input.ideaId);
+        if (existingRequestStatus) return existingRequestStatus;
+
+        // Insert request into the database
+        await ctx.db.insert(ideaRequests).values({
+            user_id: input.userId,
+            idea_id: input.ideaId,
             status: "pending",
             // requested_at: new Date(),
         }).execute();
@@ -482,6 +619,136 @@ export const capstoneRouter = {
         return { status: "success", message: "Idea updated successfully." };
     }),
 
+    rejectInvitation: protectedProcedure
+    .input(z.object({userId: z.string(), ideaId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+
+        // ! retrieving the id from the session is better, make sure replace the id taken from the input
+        // const userId = ctx.session.user.id;
+
+        const invitationStatus = await ctx.db
+        .update(ideaRequests).set({ status: "rejected" })
+        .where(
+            and(
+                eq(ideaRequests.user_id, input.userId),
+                eq(ideaRequests.idea_id, input.ideaId),
+                eq(ideaRequests.status, "pending")
+            )
+        ).execute();
+        
+        const rowsAffected = invitationStatus.count || 0;
+        
+        if (rowsAffected === 0) {
+            return { status: "error", message: "Invitation not found or already processed" };
+        }
+
+        return { status: "success", message: "Invitation rejected successfully" };
+
+    }),
+
+    approveInvitation: protectedProcedure
+    .input(z.object({userId: z.string(), ideaId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+        try{
+
+            // ! retrieving the id from the session is better, make sure replace the id taken from the input
+            // const userId = ctx.session.user.id;
+
+            // Run the prerequisite checks
+            const profileStatus = await userStatusHelpers.checkUserHasMajor(ctx, input.userId);
+            if (profileStatus) return profileStatus;
+
+            const eligibilityStatus = await userStatusHelpers.checkUserEligibility(ctx, input.userId);
+            if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
+
+            const ideaStatus = await userStatusHelpers.checkUserHasPostedIdea(ctx, input.userId);
+            if (ideaStatus) return ideaStatus;
+
+            const teamStatus = await userStatusHelpers.checkUserIsNotInAnotherTeam(ctx, input.userId);
+            if (teamStatus) return teamStatus;
+
+            const teamCheck = await teamHelpers.checkTeamComposition(ctx, input.ideaId, eligibilityStatus.major!);
+            if (teamCheck.status !== "valid_request") return teamCheck;
+
+
+            // Begin a transaction to ensure all operations succeed or fail together
+            return await ctx.db.transaction(async (tx)=> {
+
+                // 1. Add the user to the team as a participant
+                await teamHelpers.addUserToIdea({...ctx, db:tx}, input.ideaId, input.userId, "Participant");
+
+                // 2. Update the request status to "approved"
+                await tx
+                .update(ideaRequests).set({ status: "approved" })
+                .where(
+                    and(
+                        eq(ideaRequests.user_id, input.userId),
+                        eq(ideaRequests.idea_id, input.ideaId),
+                        eq(ideaRequests.status, "pending")
+                    )
+                )
+                .execute();
+
+                return { status: "success", message: "Invitation approved successfully. You have been added to the team" };
+            });
+    }
+        catch(error) {
+            return { status: "error", message: "An error occurred during the approval process." };
+        }
+    }),
+
+    exitTeam: protectedProcedure
+    .input(z.object({
+        userId: z.string(),
+        newAdminId: z.string().optional(),
+        isAdmin: z.boolean(),
+        ideaId: z.string(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+        try {
+            return await ctx.db.transaction(async (tx) => {
+                const { userId, ideaId, isAdmin, newAdminId } = input;
+
+                // Remove user from the team with appropriate role
+                const role = isAdmin ? "Admin" : "Participant";
+                await teamHelpers.removeUserFromIdea({ ...ctx, db: tx }, ideaId, userId, role);
+
+                // Remove any existing membership requests related to the user
+                await Promise.all([
+                    tx.update(capstoneMembershipRequest)
+                        .set({ status: "removed" })
+                        .where(and(
+                            eq(capstoneMembershipRequest.user_id, userId),
+                            eq(capstoneMembershipRequest.capstone_id, ideaId),
+                            eq(capstoneMembershipRequest.status, "approved")
+                        ))
+                        .execute(),
+
+                    tx.update(ideaRequests)
+                        .set({ status: "removed" })
+                        .where(and(
+                            eq(ideaRequests.user_id, userId),
+                            eq(ideaRequests.idea_id, ideaId),
+                            eq(ideaRequests.status, "approved")
+                        ))
+                        .execute(),
+                ]);
+
+                // Transfer admin role if applicable
+                if (isAdmin && newAdminId) {
+                    await teamHelpers.transferAdminRole({ ...ctx, db: tx }, ideaId, userId, newAdminId);
+                }
+
+                return { status: "success", message: "Member removed successfully." };
+            });
+
+        } catch (error) {
+            console.error("Exit team error:", error);
+            return { status: "error", message: "An error occurred during the exit process." };
+        }
+    }),
+
+
 
     //  * DELETE endpoints
 
@@ -510,7 +777,7 @@ export const capstoneRouter = {
         return await ctx.db.transaction(async (tx)=> {
 
             // 1. Remove the user from the team
-            await teamHelpers.removeUserFromIdea({...ctx, db:tx}, input.capstoneId, input.userId);
+            await teamHelpers.removeUserFromIdea({...ctx, db:tx}, input.capstoneId, input.userId, "Participant");
 
             // 2. Update the request status to "removed"
             await tx
@@ -533,6 +800,56 @@ export const capstoneRouter = {
         return { status: "error", message: "An error occurred during the removal process." };
     }
     }),
+
+    deleteIdea: protectedProcedure
+    .input(z.object({ capstoneId: z.string(), userId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+        try{
+            const request = await ctx.db
+            .select()
+            .from(ideas)
+            .where(
+                and(
+                    eq(ideas.creatorId, input.userId),
+                    eq(ideas.id, input.capstoneId)
+                )
+            ).execute();
+
+            if(!request || request.length === 0){
+                return { status: "error", message: "Idea was not found or already removed" };
+            }
+
+            return await ctx.db.transaction(async (tx)=> {
+
+                // 1. Remove the user from the team
+                await teamHelpers.removeUserFromIdea({...ctx, db:tx}, input.capstoneId, input.userId, "Admin");
+    
+                // 2. Delete the idea form the "Ideas" table
+                await tx
+                .delete(ideas)
+                .where(
+                    and(
+                        eq(ideas.creatorId, input.userId),
+                        eq(ideas.id, input.capstoneId)
+                    )
+                )
+                .execute();
+
+                // 3. Delete memberships requests associated with the idea
+                await tx
+                .delete(capstoneMembershipRequest)
+                .where(eq(capstoneMembershipRequest.capstone_id, input.capstoneId))
+                .execute();
+    
+                return { status: "success", message: "Idea deleted successfully." };
+            });
+
+        }
+        catch(error) {
+            return { status: "error", message: "An error occurred during the deletion process." };
+        }
+
+        }),
 
 } satisfies TRPCRouterRecord;
 
@@ -647,6 +964,17 @@ const teamHelpers = {
     return (existingRequest[0] as { count: number }).count > 0 ? { status: "already_requested" } : null;
     },
 
+        // Check if a user has already requested to join a specific team
+        async checkExistingInvitation(ctx: any, userId: string, ideaId: string): Promise<TeamRequestStatus | null> {
+            const existingRequest = await ctx.db
+            .select({ count: sql`COUNT(*)`.as("count") })
+            .from(ideaRequests)
+            .where(sql`${ideaRequests.user_id} = ${userId} AND ${ideaRequests.idea_id} = ${ideaId} AND ${ideaRequests.status} = 'pending'`)
+            .execute();
+    
+        return (existingRequest[0] as { count: number }).count > 0 ? { status: "already_invited" } : null;
+        },
+
     // Adds a user to an idea with the specified role in the {idea_members} table
     async addUserToIdea(ctx: any, ideaId: string, userId: string, role: "Admin" | "Participant") {
         await ctx.db
@@ -660,16 +988,38 @@ const teamHelpers = {
     },
 
     // Removes a user from the {idea_members} table
-    async removeUserFromIdea(ctx: any, ideaId: string, userId: string) {
+    async removeUserFromIdea(ctx: any, ideaId: string, userId: string, role: "Admin" | "Participant") {
         await ctx.db
         .delete(ideaMembers)
         .where(
             and(
                 eq(ideaMembers.idea_id, ideaId),
                 eq(ideaMembers.user_id, userId),
-                eq(ideaMembers.role, "Participant")
+                eq(ideaMembers.role, role)
             )
         )
         .execute();
     },
+
+    async transferAdminRole(ctx: any, ideaId: string, oldAdminId: string, newAdminId: string) {
+        await Promise.all([
+            ctx.db.update(ideaMembers)
+                .set({ role: "Admin" })
+                .where(and(
+                    eq(ideaMembers.idea_id, ideaId),
+                    eq(ideaMembers.user_id, newAdminId),
+                    eq(ideaMembers.role, "Participant")
+                ))
+                .execute(),
+    
+            ctx.db.update(ideas)
+                .set({ creatorId: newAdminId })
+                .where(and(
+                    eq(ideas.id, ideaId),
+                    eq(ideas.creatorId, oldAdminId)
+                ))
+                .execute(),
+        ]);
+    }
+    
 };

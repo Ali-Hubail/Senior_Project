@@ -3,6 +3,7 @@ import { View, Text, Image, Alert, TouchableOpacity } from "react-native";
 import JoinButton from "./JoinButton";
 import { api } from "@/lib/trpc-client";
 import { useState } from "react";
+import { router } from "expo-router"; // Import router from expo-router
 
 export type Event = {
   isFull: boolean;
@@ -40,7 +41,16 @@ const EventCard = ({ event }: EventCardProps) => {
   });
 
   return (
-    <TouchableOpacity className="bg-white rounded-lg overflow-hidden shadow-md mx-4 my-2">
+    <TouchableOpacity
+      className="bg-white rounded-lg overflow-hidden shadow-md mx-4 my-2"
+      onPress={() =>
+        router.push({
+          pathname: "/(root)/(drawer)/(tabs)/(home)/(detaledPage)/ClubsEvent",
+          params: { eventId: evt.id }, // Pass eventId as a parameter
+        })
+      }
+      activeOpacity={0.9}
+    >
       {/* Event Image */}
       <Image
         source={require("@/assets/images/favicon.png")}

@@ -135,6 +135,7 @@ export const events = pgTable("events", {
   created_at: timestamp("created_at").notNull().defaultNow(),
   updated_at: timestamp("updated_at"),
   deleted_at: timestamp("deleted_at"),
+  owner_id: uuid("owner_id").references(() => eventOwners.id), // Ensure you have a 'clubs' table defined
 });
 
 export const eventOwnerTypeEnum = pgEnum("event_owner_type", [

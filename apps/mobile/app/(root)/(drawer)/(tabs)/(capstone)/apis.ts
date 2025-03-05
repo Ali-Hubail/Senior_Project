@@ -5,6 +5,8 @@ export  async function projectPage_APIs(utiles: any) {
   await utiles.capstone.getIdeaMembers.invalidate();
   await utiles.capstone.getMembershipRequests.invalidate();
   await utiles.capstone.getIdeaById.invalidate();
+  await utiles.capstone.getOwnerIdea.invalidate();
+  await utiles.capstone.getUserStatus.invalidate();
   await utiles.capstone.exitTeam.invalidate();
 }
 

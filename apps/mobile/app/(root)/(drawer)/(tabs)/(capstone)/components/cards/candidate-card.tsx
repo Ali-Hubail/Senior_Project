@@ -13,6 +13,7 @@ interface CandidateCardProps {
   onPressSeeMore: (index: number) => void;
 }
 
+// CandidateCard component
 const CandidateCard = ({
   index,
   student,

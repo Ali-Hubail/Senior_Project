@@ -1,4 +1,10 @@
-import { View, Text, Image, TouchableOpacity, ActivityIndicator } from "react-native";
+import {
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
 import { api } from "@/lib/trpc-client";
 import { useEffect } from "react";
 import { set } from "react-hook-form";
@@ -93,46 +99,55 @@ const RequestCard = ({
       onReject(request.id, ideaID);
     }
     setRejectConfirmed(false);
-  }
-  , [rejectConfirmed]);
+  }, [rejectConfirmed]);
 
   return (
-    <View className="bg-white flex-row items-center p-4 pr-0 rounded-lg shadow-md mt-1 mr-5 mb-1 ml-5">
-      {/* Profile Image */}
-      <View className="w-12 h-12 border-2 border-green-500 mr-1 rounded-full flex items-center justify-center">
-      <Ionicons name="person" size={24} color="#4CAF50" />
-        {/* <Image
-          source={{ uri: "https://via.placeholder.com/50" }}
-          className="w-12 h-12"
-        /> */}
+    <TouchableOpacity
+      activeOpacity={0.7}
+      onPress={() => console.log("Request Card Pressed")}
+    >
+      <View className="bg-white rounded-3xl shadow-md mx-4 p-4 mb-6">
+        <View className="flex-row items-center">
+          <View className="w-16 h-16 rounded-full bg-emerald-100 justify-center items-center shadow-sm">
+            <Text className="text-2xl font-bold text-[#1ed87e]">
+              {request.name?.[0] || "A"}
+            </Text>
+          </View>
+
+          <View className="flex-1 ml-4">
+            <Text className="text-lg font-semibold text-gray-800">
+              {request.name || "User"}
+            </Text>
+
+            <View className="px-2 py-2 rounded-lg ">
+              <Text className="text-[#1ed87e] font-medium">
+                {request.major}
+              </Text>
+            </View>
+          </View>
+          <View>
+            <TouchableOpacity
+              className="bg-green-500 px-4 py-2 rounded-lg mr-2"
+              onPress={() => onAccept(request.id, ideaID)}
+            >
+              <Text className="text-white font-semibold">
+                {isLoading_acceptMember ? <ActivityIndicator /> : "Accept"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="bg-red-500 px-4 py-2 rounded-lg mr-2 mt-1"
+              onPress={() => {
+                setModalVisible(true);
+                setRejectedID(request.id);
+              }}
+            >
+              <Text className="text-white font-semibold">Reject</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
-
-      {/* Student Info */}
-      <View className="flex-1">
-        <Text className="text-lg font-semibold">{request.name}</Text>
-        <Text className="text-gray-500">{request.major}</Text>
-      </View>
-
-      {/* Action Buttons */}
-      <TouchableOpacity
-        className="bg-green-500 px-4 py-2 rounded-lg mr-2"
-        onPress={() => onAccept(request.id, ideaID)}
-      >
-        <Text className="text-white font-semibold">
-          {isLoading_acceptMember ? <ActivityIndicator /> : "Accept"}
-        </Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        className="bg-red-500 px-4 py-2 rounded-lg mr-5"
-        onPress={() => {
-          setModalVisible(true);
-          setRejectedID(request.id);
-        }}
-      >
-        <Text className="text-white font-semibold">Reject</Text>
-      </TouchableOpacity>
-    </View>
+    </TouchableOpacity>
   );
 };
 

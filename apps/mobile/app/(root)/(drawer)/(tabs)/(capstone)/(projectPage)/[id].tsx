@@ -365,7 +365,7 @@ export default function IdeaPage() {
                   Membership Requests
                 </Text>
                 <View
-                  className="h-8  rounded-full flex items-center justify-center bg-green-500 "
+                  className="h-8  rounded-full flex items-center justify-center bg-green-500 mb-2"
                   style={{
                     paddingHorizontal: 10, // optional, for better spacing
                   }}

@@ -250,13 +250,21 @@ export default function CandidatesScreen() {
         {candidate && (
           <View className="flex-col items-center">
             {/* Image */}
-            <View className="w-32 h-32 border-2 border-green-500  rounded-full flex items-center justify-center mt-3">
-              <Ionicons name="person" size={64} color="#4CAF50" />
+            <View className="w-20 h-20 rounded-full bg-emerald-100 justify-center items-center shadow-sm">
+              <Text className="text-2xl font-bold text-[#1ed87e]">
+                {candidate.name?.[0] || "A"}
+              </Text>
             </View>
             {/* Text Content */}
             <View className="flex-row">
-              <Text className="text-lg font-bold">{candidate.name} - </Text>
-              <Text className="text-lg font-bold">{candidate.major}</Text>
+              <Text className="text-lg font-bold mt-3 mr-2">
+                {candidate.name}
+              </Text>
+              <View className="px-1 py-1 bg-emerald-50 rounded-full mt-3">
+                <Text className="text-[#1ed87e] font-medium">
+                  {candidate.major}
+                </Text>
+              </View>
             </View>
             <Text className="text-md">{candidate.description}</Text>
           </View>

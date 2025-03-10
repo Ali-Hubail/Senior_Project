@@ -20,7 +20,7 @@ export default function ActionButton({
           className="bg-slate-500 py-3 w-full rounded-full flex items-center"
           onPress={onPress}
         >
-          <Text className="text-white font-bold text-lg">Modify Idea</Text>
+          <Text className="text-white font-bold text-lg">Edit Idea</Text>
         </TouchableOpacity>
       </View>
     );

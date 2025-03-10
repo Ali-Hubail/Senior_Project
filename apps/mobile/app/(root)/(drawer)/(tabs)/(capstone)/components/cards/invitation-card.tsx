@@ -122,9 +122,8 @@ const InvitationCard = ({
           "❌ This team already has the maximum allowed number of members from your department.";
         break;
       case "success":
-        message =
-          "✅ Invitation accepted successfully.";
-        utils.capstone.getInvitations.invalidate(); 
+        message = "✅ Invitation accepted successfully.";
+        utils.capstone.getInvitations.invalidate();
         router.push("../");
         break;
       default:
@@ -134,36 +133,47 @@ const InvitationCard = ({
     setToastMessage(message);
     setToastVisible(true);
     setTimeout(() => setToastVisible(false), 3000);
-  }
+  };
   return (
-    <View className="bg-white flex-row items-center p-4 pr-0 rounded-lg shadow-md mt-5 mr-5 mb-1 ml-5">
-      {/* Student Info */}
-      <View className="flex-1 mb-1">
-        <Text className="text-lg font-semibold">{invitation.title}</Text>
-        <Text className="text-gray-500">
-          {invitation.requested_at.toISOString()}
-        </Text>
-      </View>
-
-      <View className="flex-column items-center">
-        {/* Action Buttons */}
-        <TouchableOpacity
-          className="bg-green-500 px-4 py-2 rounded-lg mr-2 mb-2"
-          onPress={() => onAccept(userID, invitation.id)}
-        >
-          <Text className="text-white font-semibold">
-            {isLoading_acceptInvitation ? <ActivityIndicator /> : "Accept"}
+    <View className="bg-white rounded-3xl shadow-md mx-4 p-4 mb-6">
+      <View className="flex-row items-center">
+        <View className="w-16 h-16 rounded-full bg-emerald-100 justify-center items-center shadow-sm">
+          <Text className="text-2xl font-bold text-[#1ed87e]">
+            {invitation.title?.[0] || "A"}
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className="bg-red-500 px-4 py-2 rounded-lg mr-2"
-          onPress={() => {
-            setModalVisible(true);
-            setRejectedID(invitation.id);
-          }}
-        >
-          <Text className="text-white font-semibold">Reject</Text>
-        </TouchableOpacity>
+        </View>
+
+        <View className="flex-1 ml-4">
+          <Text className="text-lg font-semibold text-gray-800">
+            {invitation.title || "User"}
+          </Text>
+
+          <View className="px-2 py-1 rounded-lg ">
+            <Text className="text-[#fffff] font-medium">
+              {invitation.requested_at.toDateString()}
+            </Text>
+          </View>
+        </View>
+        <View>
+          <TouchableOpacity
+            className="bg-green-500 px-4 py-2 rounded-lg mr-2"
+            onPress={() => onAccept(userID, invitation.id)}
+          >
+            <Text className="text-white font-semibold">
+              {isLoading_acceptInvitation ? <ActivityIndicator /> : "Accept"}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="bg-red-500 px-4 py-2 rounded-lg mr-2 mt-1"
+            onPress={() => {
+              setModalVisible(true);
+              setRejectedID(invitation.id);
+            }}
+          >
+            <Text className="text-white font-semibold">Reject</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
   );

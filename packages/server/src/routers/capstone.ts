@@ -528,6 +528,11 @@ getAllIdeas: protectedProcedure
     return invitations;
 }),
 
+    getCapstoneMajors: protectedProcedure
+    .query(async ({ ctx }) => {
+        return Object.keys(CAPSTONE_DEPARTMENTS).sort();
+    }),
+
     
     // * POST endpoints
 

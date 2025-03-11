@@ -1,7 +1,7 @@
 import { TRPCRouterRecord } from '@trpc/server';
 import { protectedProcedure } from '../trpc';
 import { z } from 'zod';
-import { sql, asc, eq, and, isNull, isNotNull, inArray, or, ilike } from 'drizzle-orm';
+import { sql, asc, desc, eq, and, isNull, isNotNull, inArray, or, ilike } from 'drizzle-orm';
 import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest, users, majors, departments } from '../../../db/src/schema'; // Import the ideas schema
 
 //* validation schemas
@@ -17,6 +17,20 @@ const ideaSchema = z.object({
     creatorId: z.string(),
 });
 
+const getAllIdeasInputSchema = z.object({
+    sort: z.object({
+    field: z.enum(['title', 'created_at', 'seats']).default('title'),
+    order: z.enum(['asc', 'desc']).default('asc')
+    }).optional(),
+    filter: z.object({
+    seats: z.object({
+        min: z.number().min(0).optional(),
+        max: z.number().max(6).optional()
+    }).optional(),
+    canJoin: z.boolean().optional()
+    }).optional(),
+    onlyWithAvailableSeats: z.boolean().optional() // Legacy parameter for backward compatibility
+});
 
 // * Constants
 
@@ -76,27 +90,104 @@ export const capstoneRouter = {
 
     // * GET endpoints
 
-    // get all ideas for the landing page cards
-    getAllIdeas: protectedProcedure
-    .input(z.boolean().optional()) // Accepts a boolean input, defaults to optional
-    .query(async ({ ctx, input }) => {
-        const query = ctx.db
+getAllIdeas: protectedProcedure
+    .input(getAllIdeasInputSchema)
+    .mutation(async ({ ctx, input }) => {
+    const userId = ctx.session?.user?.id;
+    
+    // Base query to get ideas with seat counts
+    const query = ctx.db
         .select({
-            id: ideas.id,
-            title: ideas.title,
-            description: ideas.description,
-            number_of_students: sql`COUNT(${ideaMembers.user_id})`.as("number_of_students"),
+        id: ideas.id,
+        title: ideas.title,
+        description: ideas.description,
+        // creatorId: ideas.creatorId,
+        //   image: ideas.image,
+        created_at: ideas.created_at,
+        number_of_students: sql`COUNT(${ideaMembers.user_id})`.as("number_of_students"),
         })
         .from(ideas)
         .leftJoin(ideaMembers, sql`${ideas.id} = ${ideaMembers.idea_id}`)
-        .groupBy(ideas.id)
-        .orderBy(asc(ideas.title));
+        .groupBy(ideas.id);
+    
+    // Apply sorting logic
+    if (input?.sort) {
+        const { field, order } = input.sort;
+        
+        if (field === 'title') {
+        order === 'asc' 
+            ? query.orderBy(asc(ideas.title))
+            : query.orderBy(desc(ideas.title));
+        } 
+        else if (field === 'created_at') {
+        order === 'asc'
+            ? query.orderBy(asc(ideas.created_at))
+            : query.orderBy(desc(ideas.created_at));
+        }
+        else if (field === 'seats') {
+        // Sort by available seats (6 - number_of_students)
+        order === 'asc'
+            ? query.orderBy(asc(sql`(COUNT(${ideaMembers.user_id}))`))
+            : query.orderBy(desc(sql`(COUNT(${ideaMembers.user_id}))`));
+        }
+    } else {
+        // Default sorting by title ascending for backward compatibility
+        query.orderBy(asc(ideas.title));
+    }
+    
+    // Apply filter for seats range (if provided)
+    if (input?.filter?.seats) {
+        const { min, max } = input.filter.seats;
+        
+        if (min !== undefined && max !== undefined) {
+        query.having(sql`COUNT(${ideaMembers.user_id}) BETWEEN ${min} AND ${max}`);
+        }
+        else if (min !== undefined) {
+        query.having(sql`COUNT(${ideaMembers.user_id}) >= ${min}`);
+        }
+        
+        else if (max !== undefined) {
+        query.having(sql`COUNT(${ideaMembers.user_id}) <= ${max}`);
+        }
+    }
+    
+    // Apply filter for available seats (backward compatibility)
+    if (input?.onlyWithAvailableSeats === true) {
+        query.having(sql`COUNT(${ideaMembers.user_id}) < 6`);
+    }
+    
+    // Execute the query to get all ideas
+    let allIdeas = await query.execute();
+    
+    // Post-query filtering for canJoin if requested and userId is available
+    if (input?.filter?.canJoin === true && userId) {
+        // First get all ideas
+        const filteredIdeas = [];
+        
+        for (const idea of allIdeas) {
+        // Check if user has completed their profile
+        const profileStatus = await userStatusHelpers.checkUserHasMajor(ctx, userId);
+        if (profileStatus) return profileStatus;
 
-      // Apply filter if the input is true
-        const allIdeas = input === true 
-        ? await query.having(sql`COUNT(${ideaMembers.user_id}) < 6`).execute() // Ensure valid SQL expression is passed
-        : await query.execute(); // Execute without filter if input is false or undefined
+        const eligibilityStatus = await userStatusHelpers.checkUserEligibility(ctx, userId);
+        if (eligibilityStatus.status !== "valid_user") return eligibilityStatus;
 
+        const ideaStatus = await userStatusHelpers.checkUserHasPostedIdea(ctx, userId);
+        if (ideaStatus) return ideaStatus;
+
+        const teamStatus = await userStatusHelpers.checkUserIsNotInAnotherTeam(ctx, userId);
+        if (teamStatus) return teamStatus;
+
+        const teamCheck = await teamHelpers.checkTeamComposition(ctx, idea.id, eligibilityStatus.major!);
+        if (teamCheck.status !== "valid_request") continue;
+        
+        // If all checks pass, this idea can be joined by the user
+        filteredIdeas.push(idea);
+        }
+    
+        return filteredIdeas;
+    }
+    
     return allIdeas;
     }),
 
@@ -268,6 +359,8 @@ export const capstoneRouter = {
                 eq(capstoneMembershipRequest.status, "pending"),
                 eq(capstoneMembershipRequest.user_id, users.id),
 
+                // TODO: should also check if the user has been confirmed to join another team. meaning that you should also check records for other ideas
+
                 /* 
                 could also add a condition get the requests made during the span of a week or so
                 uncomment and modify the below line of code as required 
@@ -284,12 +377,15 @@ export const capstoneRouter = {
     .query(async ({ ctx }) => {
         const allowedMajors = Object.keys(CAPSTONE_DEPARTMENTS); // Extract allowed department codes
 
+        // TODO: if the user is {idea_owner} return only those that can be invited to join the user's idea
+        // const userId = ctx.session.user.id;
+
         const students = await ctx.db
         .select({
             id: users.id,
             name: users.name,
             major: users.major,
-            // TODO: the biography, profile image, should be returned once the profile table has been created
+            // TODO: the biography, profile image, email, should be returned once the profile table has been created
         })
         .from(users)
         .leftJoin(ideaMembers, eq(users.id, ideaMembers.user_id)) 
@@ -297,6 +393,7 @@ export const capstoneRouter = {
             isNull(ideaMembers.user_id), // Ensure the student is not in the ideaMembers table
             isNotNull(users.major), // Ensure major is not NULL in the users table
             inArray(users.major, allowedMajors) // Ensure major is one of the CAPSTONE_DEPARTMENTS keys
+            // TODO: the user himself should NOT be returned as well to be shown in the UI
         )) 
         .execute();
 
@@ -323,6 +420,7 @@ export const capstoneRouter = {
             or(
                 ilike(users.name, `%${input.searchTerm}%`), // Case-insensitive search by name
                 ilike(users.email, `%${input.searchTerm}%`) // Case-insensitive search by email
+                // TODO: search only student in the capstone program
             )
         )
         .execute();
@@ -789,6 +887,8 @@ export const capstoneRouter = {
                     eq(capstoneMembershipRequest.status, "approved")
                 )
             )
+            // TODO: 3. update to the request status to "removed" in the {idea_request} table
+
             .execute();
 
             return { status: "success", message: "Member removed successfully." };

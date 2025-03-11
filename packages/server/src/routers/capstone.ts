@@ -1,8 +1,9 @@
 import { TRPCRouterRecord } from '@trpc/server';
 import { protectedProcedure } from '../trpc';
 import { z } from 'zod';
-import { sql, asc, desc, eq, and, isNull, isNotNull, inArray, or, ilike } from 'drizzle-orm';
+import { sql, asc, desc, eq,ne, and, isNull, isNotNull, inArray, or, ilike } from 'drizzle-orm';
 import { ideas, ideaMembers, ideaRequests, capstoneMembershipRequest, users, majors, departments } from '../../../db/src/schema'; // Import the ideas schema
+import { notEqual } from 'assert';
 
 //* validation schemas
 
@@ -30,6 +31,19 @@ const getAllIdeasInputSchema = z.object({
     canJoin: z.boolean().optional()
     }).optional(),
     onlyWithAvailableSeats: z.boolean().optional() // Legacy parameter for backward compatibility
+});
+
+const getAllStudentsInputSchema = z.object({
+    sort: z.object({
+    field: z.enum(['name', 'major']).default('name'),
+    order: z.enum(['asc', 'desc']).default('asc')
+    }).optional(),
+    filter: z.object({
+    major: z.union([
+        z.string(), // Single major as string
+        z.array(z.string()) // Multiple majors as array
+    ]).optional()
+    }).optional()
 });
 
 // * Constants
@@ -374,31 +388,67 @@ getAllIdeas: protectedProcedure
     }), 
 
     getAllStudents: protectedProcedure
-    .query(async ({ ctx }) => {
+    .input(getAllStudentsInputSchema)
+    .mutation(async ({ ctx, input }) => {
         const allowedMajors = Object.keys(CAPSTONE_DEPARTMENTS); // Extract allowed department codes
+        const userId = ctx.session.user.id;
 
         // TODO: if the user is {idea_owner} return only those that can be invited to join the user's idea
-        // const userId = ctx.session.user.id;
 
-        const students = await ctx.db
-        .select({
+        // Base query with all conditions, without the major filter yet
+        const conditions = [
+            isNull(ideaMembers.user_id), // Ensure the student is not in the ideaMembers table
+            isNotNull(users.major), // Ensure major is not NULL in the users table
+            inArray(users.major, allowedMajors), // Ensure major is one of the CAPSTONE_DEPARTMENTS keys
+            ne(users.id, userId) // Don't include the current user
+        ];
+        
+        // Add major filter to conditions if provided
+        if (input?.filter?.major) {
+            if (Array.isArray(input.filter.major)) {
+            // If multiple majors provided, use inArray
+            if (input.filter.major.length > 0) {
+                conditions.push(inArray(users.major, input.filter.major));
+            }
+            } else {
+            // Single major as string
+            conditions.push(eq(users.major, input.filter.major));
+            }
+        }
+        
+        const query = ctx.db
+            .select({
             id: users.id,
             name: users.name,
             major: users.major,
             // TODO: the biography, profile image, email, should be returned once the profile table has been created
-        })
-        .from(users)
-        .leftJoin(ideaMembers, eq(users.id, ideaMembers.user_id)) 
-        .where(and(
-            isNull(ideaMembers.user_id), // Ensure the student is not in the ideaMembers table
-            isNotNull(users.major), // Ensure major is not NULL in the users table
-            inArray(users.major, allowedMajors) // Ensure major is one of the CAPSTONE_DEPARTMENTS keys
-            // TODO: the user himself should NOT be returned as well to be shown in the UI
-        )) 
-        .execute();
-
+            })
+            .from(users)
+            .leftJoin(ideaMembers, eq(users.id, ideaMembers.user_id)) 
+            .where(and(...conditions));
+        
+        // Apply sorting logic
+        if (input?.sort) {
+            const { field, order } = input.sort;
+            
+            if (field === 'name') {
+            order === 'asc' 
+                ? query.orderBy(asc(users.name))
+                : query.orderBy(desc(users.name));
+            } 
+            else if (field === 'major') {
+            order === 'asc'
+                ? query.orderBy(asc(users.major))
+                : query.orderBy(desc(users.major));
+            }
+        } else {
+            // Default sorting by name ascending
+            query.orderBy(asc(users.name));
+        }
+        
+        const students = await query.execute();
         return students;
-    }),
+        }),
 
     searchStudents: protectedProcedure
     .input(z.object({ searchTerm: z.string().min(2).max(50) })) // Validate input with minimum 2 characters and maximum 50 characters

@@ -356,7 +356,8 @@ getAllIdeas: protectedProcedure
     .query(async ({ ctx, input }) => { // the input is the idea id
         
 
-        const membershipRequests = await ctx.db
+        // First get all pending membership requests
+        const pendingRequests = await ctx.db
         .select({
             // TODO: update the returned fields to include the profile image, biography, etc. once the profile table has been created
             id: users.id,
@@ -371,8 +372,8 @@ getAllIdeas: protectedProcedure
             users,
             and(
                 eq(capstoneMembershipRequest.status, "pending"),
-                eq(capstoneMembershipRequest.user_id, users.id),
-
+                eq(capstoneMembershipRequest.user_id, users.id)
+                
                 // TODO: should also check if the user has been confirmed to join another team. meaning that you should also check records for other ideas
 
                 /* 
@@ -383,6 +384,15 @@ getAllIdeas: protectedProcedure
             )
         )
         .execute();
+        
+        // Filter out users who are already in another team
+        const membershipRequests = [];
+        for (const request of pendingRequests) {
+            const teamStatus = await userStatusHelpers.checkUserIsNotInAnotherTeam(ctx, request.id);
+            if (!teamStatus) { // If null, user is not in another team
+                membershipRequests.push(request);
+            }
+        }
 
         return membershipRequests;
     }), 

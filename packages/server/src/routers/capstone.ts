@@ -958,6 +958,16 @@ getAllIdeas: protectedProcedure
                 )
             )
             // TODO: 3. update to the request status to "removed" in the {idea_request} table
+            // 3.update the invitation status to "removed" in the {idea_request} table
+            await tx
+            .update(ideaRequests).set({ status: "removed" })
+            .where(
+                and(
+                    eq(ideaRequests.user_id, input.userId),
+                    eq(ideaRequests.idea_id, input.capstoneId),
+                    eq(ideaRequests.status, "approved")
+                )
+            )  
 
             .execute();
 
@@ -1009,6 +1019,12 @@ getAllIdeas: protectedProcedure
                 await tx
                 .delete(capstoneMembershipRequest)
                 .where(eq(capstoneMembershipRequest.capstone_id, input.capstoneId))
+                .execute();
+
+                // 4. Delete idea requests associated with the idea
+                await tx
+                .delete(ideaRequests)
+                .where(eq(ideaRequests.idea_id, input.capstoneId))
                 .execute();
     
                 return { status: "success", message: "Idea deleted successfully." };

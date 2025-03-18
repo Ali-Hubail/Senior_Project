@@ -477,10 +477,15 @@ getAllIdeas: protectedProcedure
         .from(users)
         .leftJoin(ideaMembers, eq(users.id, ideaMembers.user_id)) // Join with ideaMembers to check team membership
         .where(
-            or(
-                ilike(users.name, `%${input.searchTerm}%`), // Case-insensitive search by name
-                ilike(users.email, `%${input.searchTerm}%`) // Case-insensitive search by email
-                // TODO: search only student in the capstone program
+            and(
+                or(
+                    ilike(users.name, `%${input.searchTerm}%`), // Case-insensitive search by name
+                    ilike(users.email, `%${input.searchTerm}%`) // Case-insensitive search by email
+                    // TODO: search only student in the capstone program
+                ),
+                and(// Filter by allowed majors
+                    inArray(users.major, allowedMajors),
+                    isNotNull(users.major)) 
             )
         )
         .execute();

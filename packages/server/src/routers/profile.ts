@@ -90,7 +90,10 @@ export const profileRouter = {
     }),
 
   getMajors: protectedProcedure.query(async ({ ctx }) => {
-    const result = await ctx.db.select().from(majors).execute();
+    const result = await ctx.db
+      .select({ major: majors.name })
+      .from(majors)
+      .execute();
     return result;
   }),
 } satisfies TRPCRouterRecord;

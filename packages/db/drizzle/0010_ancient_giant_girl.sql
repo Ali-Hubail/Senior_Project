@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ALTER COLUMN "major_id" DROP NOT NULL;

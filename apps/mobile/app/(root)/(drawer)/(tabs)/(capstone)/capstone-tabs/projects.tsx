@@ -33,6 +33,7 @@ interface IdeaCardProps {
 
 export default function ProjectsScreen() {
   const utils = api.useUtils();
+  const [isFetching, setIsFetching] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
     setRefreshing(true);
@@ -40,19 +41,45 @@ export default function ProjectsScreen() {
     setRefreshing(false);
   };
 
+  const [projects, setProjects] = useState<IdeaCardProps[]>([]);
   const {
-    data: apiData,
-    isPending: isLoading,
-    isError,
-  } = api.capstone.getAllIdeas.useQuery(true);
+    mutate: fetchIdeas,
+    isPending: isLoading_fetchIdeas,
+    isError: isError,
+  } = api.capstone.getAllIdeas.useMutation({
+    onSuccess: (data) => {
+      if (Array.isArray(data)) {
+        const formattedProjects: IdeaCardProps[] = data.map(
+          (project: Project) => ({
+            id: project.id,
+            title: project.title,
+            description: project.description,
+            image: "https://via.placeholder.com/100",
+            seats: `${project.number_of_students ?? 0}/6`,
+            seatsColor: getStudentColor(`${project.number_of_students ?? 0}`),
+          }),
+        );
+        setProjects(formattedProjects);
+      } else {
+        console.error(
+          `❌ Error: Expected an array of projects but received ${data.status}`,
+        );
+      }
+    },
+    onError: (error) => {
+      console.error(`❌ Error fetching ideas: ${error.message}`);
+    },
+  });
 
   useEffect(() => {
-    if (apiData) {
+    if (!isFetching) {
+      setIsFetching(true);
+      fetchIdeas({ onlyWithAvailableSeats: true });
       utils.capstone.getIdeaByUserId.invalidate();
       utils.capstone.getIdeaMembers.invalidate();
       utils.capstone.getMembershipRequests.invalidate();
     }
-  }, [apiData]);
+  }, [fetchIdeas, isFetching]);
 
   const getStudentColor = (memberIndex: string): string => {
     const parsedIndex = parseInt(memberIndex, 10); // Convert string to number
@@ -73,17 +100,7 @@ export default function ProjectsScreen() {
     return "transparent"; // Default color if out of range
   };
 
-  const projects: IdeaCardProps[] =
-    apiData?.map((project: Project) => ({
-      id: project.id,
-      title: project.title,
-      description: project.description,
-      image: "https://via.placeholder.com/100", // Static placeholder for the image
-      seats: `${project.number_of_students ?? 0}/6`, // Map `number_of_students`
-      seatsColor: getStudentColor(`${project.number_of_students ?? 0}`), // Conditional color
-    })) || [];
-
-  if (isLoading) {
+  if (isLoading_fetchIdeas) {
     return (
       <View className="flex-1 justify-center items-center bg-gray-100">
         <ActivityIndicator size="large" color="#00ff00" />

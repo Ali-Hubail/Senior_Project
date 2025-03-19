@@ -58,11 +58,12 @@ const SeeAllIdeas: React.FC = () => {
     setRefreshing(false);
   };
 
-  utils.capstone.getAllIdeas.refetch(true); // Refresh the ideas list
+  // utils.capstone.getAllIdeas.invalidate(); // Refresh the ideas list
   utils.capstone.getUserStatus.refetch(userId); // Refresh the user status
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [isFetching, setIsFetching] = useState(false);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -75,25 +76,62 @@ const SeeAllIdeas: React.FC = () => {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  const {
-    data: apiData,
-    isPending: isLoading,
-    isError,
-  } = debouncedQuery.length >= 2
-    ? api.capstone.searchIdeas.useQuery({ title: debouncedQuery })
-    : api.capstone.getAllIdeas.useQuery(false);
+  const [projects, setProjects] = useState<IdeaCardProps[]>([]);
 
-  const projects: IdeaCardProps[] =
-    (apiData as Project[])?.map((project: Project) => ({
+  const {
+    mutate: fetchIdeas,
+    isPending: isLoading_fetchIdeas,
+    isError: isError,
+  } = api.capstone.getAllIdeas.useMutation({
+    onSuccess: (data) => {
+      if (Array.isArray(data)) {
+        const projects = formattedProjects(data);
+        setProjects(projects);
+      } else {
+        console.error(
+          `❌ Error: Expected an array of projects but received ${data.status}`,
+        );
+      }
+    },
+    onError: (error) => {
+      console.error(`❌ Error fetching ideas: ${error.message}`);
+    },
+  });
+
+  const { data: searchResults, isPending: isLoading } =
+    api.capstone.searchIdeas.useQuery({ title: debouncedQuery });
+
+  useEffect(() => {
+    if (!isFetching) {
+      setIsFetching(true);
+      fetchIdeas({ onlyWithAvailableSeats: true });
+      utils.capstone.getIdeaByUserId.invalidate();
+      utils.capstone.getIdeaMembers.invalidate();
+      utils.capstone.getMembershipRequests.invalidate();
+    }
+  }, [fetchIdeas, isFetching]);
+
+  useEffect(() => {
+    if (debouncedQuery.length >= 2) {
+      if (searchResults && Array.isArray(searchResults)) {
+        setProjects(formattedProjects(searchResults));
+      }
+    } else {
+      fetchIdeas({}); // Fetch all ideas when query is empty
+    }
+  }, [debouncedQuery, searchResults]);
+
+  const formattedProjects = (data: Project[]): IdeaCardProps[] =>
+    data.map((project: Project) => ({
       id: project.id,
       title: project.title,
       description: project.description,
       image: "https://via.placeholder.com/100",
       seats: `${project.number_of_students ?? 0}/6`,
       seatsColor: getStudentColor(`${project.number_of_students ?? 0}`),
-    })) || [];
+    }));
 
-  if (isLoading) {
+  if (isLoading_fetchIdeas) {
     return (
       <View className="flex-1 justify-center items-center bg-gray-100">
         <ActivityIndicator size="large" color="#00ff00" />

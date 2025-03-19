@@ -49,7 +49,7 @@ export default function MembersDetails({
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 3000);
       } else if (response.status === "success") {
-        utils.capstone.getAllIdeas.invalidate();
+        // utils.capstone.getAllIdeas.invalidate();
         utils.capstone.getIdeaMembers.invalidate();
         setToastMessage("✅ Member removed successfully!");
         setModalVisible(false);

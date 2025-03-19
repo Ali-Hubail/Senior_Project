@@ -83,7 +83,9 @@ export default function VerifyCode() {
           );
         },
         onSuccess: () => {
-          router.push("/(root)/(drawer)/(tabs)/(home)");
+          router.push({
+            pathname: "/(auth)/creat-profile",
+          });
         },
       },
     );

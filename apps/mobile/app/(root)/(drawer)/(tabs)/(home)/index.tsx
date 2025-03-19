@@ -71,7 +71,13 @@ const HomeScreen = () => {
       <View className="p-4">
         <View className="flex-row justify-between items-center mb-2">
           <Text className="text-2xl font-bold">University Events</Text>
-          <TouchableOpacity>
+          <TouchableOpacity
+            onPress={() =>
+              router.push(
+                "/(root)/(drawer)/(tabs)/(home)/all-events?type=university",
+              )
+            }
+          >
             <Text className="text-green-700">See All</Text>
           </TouchableOpacity>
         </View>
@@ -93,7 +99,13 @@ const HomeScreen = () => {
         <View className="p-4">
           <View className="flex-row justify-between items-center mb-2">
             <Text className="text-2xl font-bold">Club Events</Text>
-            <TouchableOpacity>
+            <TouchableOpacity
+              onPress={() =>
+                router.push(
+                  "/(root)/(drawer)/(tabs)/(home)/all-events?type=club",
+                )
+              }
+            >
               <Text className="text-green-700">See All</Text>
             </TouchableOpacity>
           </View>

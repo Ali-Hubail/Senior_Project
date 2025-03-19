@@ -118,6 +118,25 @@ export const clubsRouter = {
         .returning();
       return updatedAttendance;
     }),
+
+  withdrawClub: protectedProcedure
+    .input(z.object({ clubID: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to withdraw from a club");
+      }
+      // For example, delete the membership request record for the club.
+      const result = await ctx.db
+        .delete(membershipRequest)
+        .where(
+          and(
+            eq(membershipRequest.clubId, input.clubID),
+            eq(membershipRequest.userId, ctx.session.user.id),
+          ),
+        )
+        .returning();
+      return result;
+    }),
 } satisfies TRPCRouterRecord;
 
 // const eventRoute = new Hono().get("/all",(c)=>{

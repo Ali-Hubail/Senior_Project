@@ -1,8 +1,10 @@
 import { router } from "expo-router";
 import { Pressable, View, Image, Text, StyleSheet, Alert } from "react-native";
-import JoinButton from "./JoinButton";
+import JoinButton from "./clubsButton";
 import { api } from "@/lib/trpc-client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
 type Club = {
   id: string;
   name: string;
@@ -12,14 +14,37 @@ type Club = {
 };
 
 const ClubCard = ({ club }: { club: Club }) => {
+  const { data: userClubs } = api.events.getUserClubs.useQuery();
+  const queryClient = useQueryClient();
+
+  // Local state: set of club IDs the user has joined.
+  const [appliedClubIds, setAppliedClubIds] = useState<Set<string>>(new Set());
   const [isPending, setIsPending] = useState(false);
-  const { mutate } = api.clubs.joinClub.useMutation({
-    onSuccess: () => {
-      setIsPending(false);
-      Alert.alert("Success", "You have successfully joined the club");
-    },
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
+
+  // Sync local state with query data whenever it changes.
+  useEffect(() => {
+    const validIds =
+      userClubs
+        ?.map((e) => e.userClubsId)
+        .filter((id): id is string => id !== null) || [];
+    setAppliedClubIds(new Set(validIds));
+  }, [userClubs]);
+
+  // Mutation for joining the club.
+  const { mutate: joinMutate } = api.clubs.joinClub.useMutation({
     onMutate: () => {
       setIsPending(true);
+      // Optimistically add the club id.
+      setAppliedClubIds((prev) => new Set([...prev, club.id]));
+    },
+    onSuccess: () => {
+      setIsPending(false);
+      Alert.alert(
+        "Success",
+        "You have successfully request to joined the club",
+      );
+      queryClient.invalidateQueries({ queryKey: ["events.getUserClubs"] });
     },
     onError: (error) => {
       console.error(error);
@@ -27,13 +52,40 @@ const ClubCard = ({ club }: { club: Club }) => {
       Alert.alert("Error", error.message);
     },
   });
+
+  // Mutation for withdrawing from the club.
+  const { mutate: withdrawMutate } = api.clubs.withdrawClub.useMutation({
+    onMutate: () => {
+      setIsWithdrawing(true);
+      // Optimistically remove the club id.
+      setAppliedClubIds((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(club.id);
+        return newSet;
+      });
+    },
+    onSuccess: () => {
+      setIsWithdrawing(false);
+      Alert.alert(
+        "Success",
+        "You have successfully withdrawn your application from the club",
+      );
+      queryClient.invalidateQueries({ queryKey: ["events.getUserClubs"] });
+    },
+    onError: (error) => {
+      console.error(error);
+      setIsWithdrawing(false);
+      Alert.alert("Error", error.message);
+    },
+  });
+
   return (
     <Pressable
       style={styles.clubCard}
       onPress={() =>
         router.push({
           pathname: "/(root)/(drawer)/(tabs)/(clubs)/clubProfile",
-          params: { clubID: club.id }, // Assuming club.id contains the club's unique ID
+          params: { clubID: club.id },
         })
       }
     >
@@ -57,10 +109,14 @@ const ClubCard = ({ club }: { club: Club }) => {
         </View>
         <JoinButton
           onPress={() => {
-            mutate({ clubID: club.id });
+            joinMutate({ clubID: club.id });
           }}
-          isLoading={isPending}
+          onWithdraw={() => {
+            withdrawMutate({ clubID: club.id });
+          }}
+          isLoading={isPending || isWithdrawing}
           text={"Request to Join"}
+          applied={appliedClubIds.has(club.id)}
         />
       </View>
     </Pressable>
@@ -105,18 +161,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#666",
   },
-  joinButton: {
-    backgroundColor: "#4CAF50",
-    padding: 12,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  joinButtonText: {
-    color: "#fff",
-    fontWeight: "bold",
-  },
 });
+
 export default ClubCard;
-function setIsPending(arg0: boolean) {
-  throw new Error("Function not implemented.");
-}

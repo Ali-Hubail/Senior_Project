@@ -32,6 +32,15 @@ export const eventsRouter = {
     return userEvents;
   }),
 
+  getUserClubs: publicProcedure.query(async ({ ctx }) => {
+    const userClubs = await ctx.db
+      .select({ userClubsId: membershipRequest.clubId })
+      .from(clubs)
+      .leftJoin(membershipRequest, eq(clubs.id, membershipRequest.clubId))
+      .where(eq(membershipRequest.userId, ctx.session!.user.id));
+    return userClubs;
+  }),
+
   getAllEvents: publicProcedure.query(async ({ ctx }) => {
     const allEvents = await ctx.db
       .select({

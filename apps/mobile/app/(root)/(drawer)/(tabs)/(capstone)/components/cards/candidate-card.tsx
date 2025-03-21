@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { View, Text, Image, TouchableOpacity } from "react-native";
 
 interface CandidateCardProps {
-  index: number;
   student: {
     id: string;
     name: string;
@@ -10,17 +9,18 @@ interface CandidateCardProps {
     image: string;
     description: string;
   };
-  onPressSeeMore: (index: number) => void;
+  onPressSeeMore: (studentId: string) => void;
 }
 
 // CandidateCard component
-const CandidateCard = ({
-  index,
-  student,
-  onPressSeeMore,
-}: CandidateCardProps) => {
+const CandidateCard = ({ student, onPressSeeMore }: CandidateCardProps) => {
   return (
-    <TouchableOpacity activeOpacity={0.7} onPress={() => onPressSeeMore(index)}>
+    <TouchableOpacity
+      activeOpacity={0.7}
+      onPress={() => {
+        return onPressSeeMore(student.id);
+      }}
+    >
       <View className="bg-white rounded-3xl shadow-md mx-4 p-4 mb-6">
         <View className="flex-row items-center">
           <View className="w-16 h-16 rounded-full bg-emerald-100 justify-center items-center shadow-sm">

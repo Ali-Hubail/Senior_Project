@@ -120,31 +120,6 @@ export default function CandidatesScreen() {
     }
   }, [fetchStudents, isFetching]);
 
-  // const {
-  //   data: apiData_Candidates,
-  //   isPending: isLoading_Candidates,
-  //   isError: isError_Candidates,
-  // } = api.capstone.searchStudents.useQuery({ searchTerm: searchQuery });
-
-  // const candidates: CandidateCardProps[] =
-  //   apiData_Candidates?.map((candidate) => {
-  //     return {
-  //       index: Number(candidate.id),
-  //       student: {
-  //         id: candidate.id,
-  //         name: candidate.name,
-  //         major: candidate.major,
-  //         // image: candidate.image,
-  //         // description: candidate.description,
-  //         image:
-  //           "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
-  //         description:
-  //           "John is a software engineer with 5 years of experience in the tech industry.",
-  //       },
-  //       onPressSeeMore: () => showCandidateModal(candidate.id),
-  //     };
-  //   }) || [];
-
   const showCandidateModal = (candidateID: string) => {
     const foundCandidate = candidates.find((c) => c.student.id === candidateID);
     if (foundCandidate) {

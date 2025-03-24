@@ -14,6 +14,7 @@ import IdeaCard from "../components/cards/idea-card";
 import { router } from "expo-router";
 import { authClient } from "@/lib/auth-client";
 import { allIdeasPage_APIs } from "../apis";
+import { set } from "react-hook-form";
 
 interface Project {
   id: string;
@@ -77,6 +78,56 @@ const SeeAllIdeas: React.FC = () => {
   }, [searchQuery]);
 
   const [projects, setProjects] = useState<IdeaCardProps[]>([]);
+  const [message, setMessage] = useState("");
+
+  const handleStatus = (status: string) => {
+    let message = "";
+
+    switch (status) {
+      case "incomplete_profile":
+        message =
+          "❌ Your profile is incomplete. Please select a major in your profile before requesting to join.";
+        break;
+      case "not_in_capstone_program":
+        message =
+          "❌ You are not eligible for the capstone program. Your major is not part of the approved capstone program.";
+        break;
+      case "team_member":
+        message =
+          "❌ You are already a member of another capstone team. You cannot join multiple teams.";
+        break;
+      case "idea_owner":
+        message =
+          "❌ You already own an idea. You cannot join another team as a participant.";
+        break;
+      case "team_full":
+        message =
+          "❌ This team is full. The maximum allowed members (6) have already joined.";
+        break;
+      case "department_limit_reached":
+        message =
+          "❌ This team already has the maximum allowed number of members from your department.";
+        break;
+      case "already_requested":
+        message =
+          "⚠️ You have already requested to join this team. Please wait for approval.";
+        break;
+      case "request_successful":
+        message =
+          "✅ Your join request has been submitted successfully! It is now pending approval.";
+        setTimeout(() => {
+          router.push("../");
+        }, 3500);
+        break;
+      case "error":
+        message = "❌ An unexpected error occurred. Please try again later.";
+        break;
+      default:
+        message = "❌ Unknown error occurred.";
+        break;
+    }
+    return message;
+  };
 
   const {
     mutate: fetchIdeas,
@@ -88,9 +139,7 @@ const SeeAllIdeas: React.FC = () => {
         const projects = formattedProjects(data);
         setProjects(projects);
       } else {
-        console.error(
-          `❌ Error: Expected an array of projects but received ${data.status}`,
-        );
+        setMessage(handleStatus(data.status));
       }
     },
     onError: (error) => {
@@ -104,7 +153,7 @@ const SeeAllIdeas: React.FC = () => {
   useEffect(() => {
     if (!isFetching) {
       setIsFetching(true);
-      fetchIdeas({ onlyWithAvailableSeats: true });
+      fetchIdeas({});
       utils.capstone.getIdeaByUserId.invalidate();
       utils.capstone.getIdeaMembers.invalidate();
       utils.capstone.getMembershipRequests.invalidate();
@@ -186,21 +235,39 @@ const SeeAllIdeas: React.FC = () => {
             <Feather name="search" size={20} color="#9ca3af" />
           </TouchableOpacity>
         </View>
-
         <Text className="text-lg font-bold text-gray-800 ml-4 mb-4">
           {" "}
           Results: {projects.length}
         </Text>
-
         {/* Project Cards */}
-        {projects?.map((project, index) => (
-          <IdeaCard
-            key={index}
-            index={index}
-            card={project}
-            onPressSeeMore={() => router.push(`./(projectPage)/${project.id}`)}
-          />
-        ))}
+        {projects.length === 0 ? (
+          <View className="flex-1 items-center justify-center bg-gray-100 px-4">
+            <View className="bg-white p-6 rounded-xl border border-gray-200 shadow-md w-full max-w-md">
+              <Text className="text-2xl font-bold text-center mb-3">
+                😕 Nothing Found
+              </Text>
+              <Text className="text-base text-gray-700 text-center mb-2">
+                {message}
+              </Text>
+              <Text className="text-sm text-gray-500 text-center">
+                Try searching with different keywords or check your spelling.
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View>
+            {projects?.map((project, index) => (
+              <IdeaCard
+                key={index}
+                index={index}
+                card={project}
+                onPressSeeMore={() =>
+                  router.push(`./(projectPage)/${project.id}`)
+                }
+              />
+            ))}
+          </View>
+        )}
       </ScrollView>
     </View>
   );

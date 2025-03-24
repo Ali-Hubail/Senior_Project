@@ -122,6 +122,7 @@ export default function ProjectsScreen() {
   return (
     <View>
       <ScrollView
+        contentContainerStyle={{ paddingBottom: 52 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }

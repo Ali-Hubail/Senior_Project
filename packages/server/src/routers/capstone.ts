@@ -549,7 +549,7 @@ getAllIdeas: protectedProcedure
     }),
 
     getOwnerInvitations: protectedProcedure
-    .input(z.string()) // this is the idea of the idea
+    .input(z.string()) // this is the id of the idea
     .query(async ({ ctx, input }) => {
 
         const ideaId = input;
@@ -955,6 +955,28 @@ getAllIdeas: protectedProcedure
         }
     }),
 
+    cancelInvitation: protectedProcedure
+    .input(z.object({userId: z.string(), ideaId: z.string()}))
+    .mutation(async ({ ctx, input }) => {
+
+        const canceledInvitation = await ctx.db
+        .update(ideaRequests)
+        .set({ status: "canceled" })
+        .where(
+            and(
+                eq(ideaRequests.user_id, input.userId),
+                eq(ideaRequests.idea_id, input.ideaId),
+                eq(ideaRequests.status, "pending")
+            )
+        ).execute();
+
+
+        if (canceledInvitation.count === 0) {
+            return { status: "error", message: "Something went wrong." };
+        }
+
+        return { status: "success", message: "Invitation canceled successfully." };
+    }),
 
 
     //  * DELETE endpoints

@@ -548,6 +548,41 @@ getAllIdeas: protectedProcedure
         return Object.keys(CAPSTONE_DEPARTMENTS).sort();
     }),
 
+    getOwnerInvitations: protectedProcedure
+    .input(z.string()) // this is the idea of the idea
+    .query(async ({ ctx, input }) => {
+
+        const ideaId = input;
+
+        const invitations = await ctx.db
+            .select({
+                id: users.id,
+                name: users.name,
+                major: users.major,
+                requested_at: ideaRequests.requested_at,
+                status: ideaRequests.status,
+            })
+            .from(ideaRequests)
+            .where(
+                and(
+                    eq(ideaRequests.idea_id, ideaId),
+                    
+                    // Uncomment to exclude canceled invitations & removed members
+                    // ne(ideaRequests.status, 'canceled'),
+                    // ne(ideaRequests.status, 'removed')
+
+                )
+            )
+            .innerJoin(
+                users,
+                eq(ideaRequests.user_id, users.id)
+            )
+            .orderBy(ideaRequests.status) // ordering by status
+            .execute();
+
+        return invitations;
+    }),
+
     
     // * POST endpoints
 
@@ -746,6 +781,10 @@ getAllIdeas: protectedProcedure
                         eq(capstoneMembershipRequest.status, "pending")
                     )
                 )
+                /* TODO: might need to delete the memberships requests after the user has been approved to join a team.
+                this is so that when the approved student leaves their current team, the old membership requests made don't appear
+                to the idea owners of other teams
+                */
                 .execute();
 
                 return { status: "success", message: "Request approved successfully. New member added to the team" };

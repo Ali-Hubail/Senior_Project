@@ -19,16 +19,19 @@ const ideaSchema = z.object({
 });
 
 const getAllIdeasInputSchema = z.object({
+    search: z.object({
+        title: z.string().min(2).max(255)
+    }).optional(),
     sort: z.object({
-    field: z.enum(['title', 'created_at', 'seats']).default('title'),
-    order: z.enum(['asc', 'desc']).default('asc')
+        field: z.enum(['title', 'created_at', 'seats']).default('title'),
+        order: z.enum(['asc', 'desc']).default('asc')
     }).optional(),
     filter: z.object({
-    seats: z.object({
-        min: z.number().min(0).optional(),
-        max: z.number().max(6).optional()
-    }).optional(),
-    canJoin: z.boolean().optional()
+        seats: z.object({
+            min: z.number().min(0).optional(),
+            max: z.number().max(6).optional()
+        }).optional(),
+        canJoin: z.boolean().optional()
     }).optional(),
     onlyWithAvailableSeats: z.boolean().optional() // Legacy parameter for backward compatibility
 });
@@ -123,6 +126,11 @@ getAllIdeas: protectedProcedure
         .from(ideas)
         .leftJoin(ideaMembers, sql`${ideas.id} = ${ideaMembers.idea_id}`)
         .groupBy(ideas.id);
+
+        // Apply search filter (if provided)
+        if (input?.search?.title) {
+            query.where(sql`${ideas.title} ILIKE ${`%${input.search.title}%`}`);
+        }
     
     // Apply sorting logic
     if (input?.sort) {

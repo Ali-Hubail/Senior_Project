@@ -3,6 +3,7 @@ import { View, Text, Image, Alert, TouchableOpacity } from "react-native";
 import JoinButton from "./JoinButton";
 import { api } from "@/lib/trpc-client";
 import { useState } from "react";
+import { router } from "expo-router";
 
 export type Event = {
   isFull: boolean;
@@ -25,6 +26,10 @@ const EventCard = ({ event }: EventCardProps) => {
   const [isPending, setIsPending] = useState(false);
   const evt = event;
 
+  const { data: userEvents } = api.events.getUserEvents.useQuery();
+
+  const appliedEventIds = new Set(userEvents?.map((e) => e.userEventsId) || []);
+
   const { mutate } = api.events.joinEvent.useMutation({
     onSuccess: () => {
       setIsPending(false);
@@ -40,8 +45,17 @@ const EventCard = ({ event }: EventCardProps) => {
     },
   });
 
+  // Navigate to the new event-details page with the event id as a query parameter
+  const handleCardPress = () => {
+    router.push(`/(root)/(drawer)/(tabs)/(home)/event-details?id=${evt.id}`);
+  };
+
   return (
-    <TouchableOpacity className="bg-white rounded-lg overflow-hidden shadow-md mx-4 my-2">
+    <TouchableOpacity
+      onPress={handleCardPress}
+      className="bg-white rounded-lg overflow-hidden shadow-md mx-4 my-2"
+      activeOpacity={0.8}
+    >
       {/* Event Image */}
       {evt.eventImage ? (
         <Image
@@ -114,6 +128,7 @@ const EventCard = ({ event }: EventCardProps) => {
               isLoading={isPending}
               text="Join Event"
               disabled={evt.isFull || isPending}
+              applied={appliedEventIds.has(evt.id)} // ✅ Disable if user has applied
             />
           </View>
         </View>

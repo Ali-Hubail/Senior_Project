@@ -40,9 +40,7 @@ export const profiles = pgTable("profiles", {
     .primaryKey()
     .references(() => users.id),
   bio: text("bio"),
-  majorId: uuid("major_id")
-    .notNull()
-    .references(() => majors.id), // references the majors table
+  majorId: uuid("major_id").references(() => majors.id), // references the majors table
   image: text("image"),
 });
 

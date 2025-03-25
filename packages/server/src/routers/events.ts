@@ -23,6 +23,15 @@ const AttendeeStatus = {
 type AttendeeStatus = (typeof AttendeeStatus)[keyof typeof AttendeeStatus];
 
 export const eventsRouter = {
+  getUserEvents: publicProcedure.query(async ({ ctx }) => {
+    const userEvents = await ctx.db
+      .select({ userEventsId: events.id })
+      .from(events)
+      .leftJoin(attendances, eq(events.id, attendances.eventId))
+      .where(eq(attendances.userId, ctx.session!.user.id));
+    return userEvents;
+  }),
+
   getAllEvents: publicProcedure.query(async ({ ctx }) => {
     const allEvents = await ctx.db
       .select({
@@ -71,6 +80,58 @@ export const eventsRouter = {
       isFull: event.registeredCount >= event.capacity!, // Ensure TypeScript doesn't complain
     }));
   }),
+
+  getEventById: publicProcedure
+    .input(
+      z.object({
+        id: z.string(),
+      }),
+    )
+    .query(async ({ input, ctx }) => {
+      // Adjust the query based on your schema and joins
+      const event = await ctx.db
+        .select({
+          id: events.id,
+          title: events.title,
+          description: events.description,
+          eventDate: events.eventDate,
+          location: events.location,
+          capacity: events.capacity,
+          cancellationDeadline: events.cancellationDeadline,
+          clubId: events.clubId,
+          ownerImage: eventOwners.image,
+          eventImage: events.image,
+          eventType: eventOwners.type,
+          registeredCount: sql<number>`COALESCE(COUNT(attendances.id), 0)`.as(
+            "registeredCount",
+          ),
+        })
+        .from(events)
+        .leftJoin(eventOwners, eq(events.owner_id, eventOwners.id))
+        .leftJoin(clubs, eq(clubs.id, events.clubId))
+        .leftJoin(
+          attendances,
+          and(
+            eq(attendances.eventId, events.id),
+            eq(attendances.status, "Accepted"),
+          ),
+        )
+        .where(eq(events.id, input.id))
+        .groupBy(
+          events.id,
+          clubs.image,
+          eventOwners.image,
+          events.image,
+          eventOwners.type,
+        )
+        .orderBy(asc(events.eventDate))
+        .then((results) => results[0]);
+
+      return {
+        ...event,
+        isFull: event.registeredCount >= event.capacity!,
+      };
+    }),
 
   joinEvent: protectedProcedure
     .input(z.object({ eventID: z.string() }))

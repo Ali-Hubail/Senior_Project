@@ -5,16 +5,18 @@ const JoinButton = ({
   isLoading,
   text,
   alertMessage,
-  disabled, // New prop for disabling
+  disabled,
+  applied,
 }: {
   onPress: () => void;
   isLoading: boolean;
   text: string;
   alertMessage?: string;
-  disabled?: boolean; // Accepts a boolean value
+  disabled?: boolean;
+  applied?: boolean;
 }) => {
   const handlePress = () => {
-    if (disabled || isLoading) return; // Prevent pressing if disabled
+    if (disabled || isLoading || applied) return;
 
     if (alertMessage) {
       Alert.alert("Confirmation", alertMessage, [
@@ -29,15 +31,21 @@ const JoinButton = ({
   return (
     <Pressable
       onPress={handlePress}
-      disabled={disabled || isLoading}
+      disabled={disabled || isLoading || applied}
       className={`
         w-40 py-3 rounded-lg items-center justify-center
-        ${disabled ? "bg-gray-400 opacity-50" : "bg-green-500"}
+        ${disabled || applied ? "bg-gray-400 opacity-50" : "bg-green-500"}
         ${isLoading ? "opacity-70" : ""}
       `}
     >
       <Text className="text-white font-bold">
-        {isLoading ? "Loading..." : disabled ? "Full" : text}
+        {isLoading
+          ? "Loading..."
+          : applied
+            ? "Applied"
+            : disabled
+              ? "Full"
+              : text}
       </Text>
     </Pressable>
   );

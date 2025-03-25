@@ -17,6 +17,12 @@ const Layout = () => {
           presentation: "modal",
         }}
       />
+      <Stack.Screen
+        name="event-details"
+        options={{
+          presentation: "modal",
+        }}
+      />
     </Stack>
   );
 };

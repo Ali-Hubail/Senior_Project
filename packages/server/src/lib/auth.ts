@@ -1,11 +1,19 @@
-import { Resend } from "resend";
-import nodemailer from "nodemailer";
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
+import nodemailer from "nodemailer";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@repo/db/client";
-import { emailOTP, oAuthProxy, openAPI, twoFactor } from "better-auth/plugins";
-import { accounts, sessions, users, verifications } from "@repo/db/schema";
+import { emailOTP, oAuthProxy, openAPI } from "better-auth/plugins";
+import {
+  accounts,
+  sessions,
+  users,
+  verifications,
+  profiles,
+} from "@repo/db/schema";
 import { expo } from "@better-auth/expo";
+
+// Replace with your actual default major ID from the majors table
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -14,6 +22,7 @@ const transporter = nodemailer.createTransport({
     pass: process.env.EMAIL_PASS,
   },
 });
+
 export const auth = betterAuth({
   trustedOrigins: ["exp://"],
   database: drizzleAdapter(db, {
@@ -23,6 +32,7 @@ export const auth = betterAuth({
       account: accounts,
       verification: verifications,
       session: sessions,
+      profile: profiles, // Inform better‑auth about the profiles table
     },
   }),
   session: {
@@ -41,12 +51,10 @@ export const auth = betterAuth({
       },
     },
   },
-
   plugins: [
     openAPI(),
     expo(),
     oAuthProxy(),
-
     emailOTP({
       otpLength: 4,
       sendVerificationOnSignUp: true,
@@ -57,7 +65,7 @@ export const auth = betterAuth({
           subject: "KFUPM Community Email Verification",
           html: `Your verification code is <b>${otp}</b>`,
         });
-        console.log(mail.messageId);
+        console.log("OTP email sent, messageId:", mail.messageId);
       },
     }),
   ],
@@ -65,16 +73,38 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: false,
     autoSignIn: true,
-
-    //sendResetPassword: async ({ user, url }) => {
-    //  await sendEmail(...);  use @sendgrid/mail or any other email service
-    //},
   },
-
   advanced: {
     defaultCookieAttributes: {
       sameSite: "none",
       secure: true,
     },
+  },
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path.startsWith("/sign-up")) {
+        const newSession = ctx.context.newSession;
+        if (newSession) {
+          try {
+            await db
+              .insert(profiles)
+              .values({
+                user_id: newSession.user.id,
+                bio: null,
+                majorId: null,
+                image: null,
+              })
+              .execute();
+            console.log("Profile created for user:", newSession.user.id);
+          } catch (error) {
+            console.error(
+              "Error creating profile for user:",
+              newSession.user.id,
+              error,
+            );
+          }
+        }
+      }
+    }),
   },
 });

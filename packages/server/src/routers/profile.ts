@@ -1,6 +1,6 @@
 import type { TRPCRouterRecord } from "@trpc/server";
 import { z } from "zod";
-import { protectedProcedure } from "../trpc";
+import { protectedProcedure, publicProcedure } from "../trpc";
 import { majors, profiles, users } from "@repo/db/schema";
 import { and, asc, eq, gte, lt, not, sql } from "drizzle-orm";
 
@@ -59,9 +59,9 @@ export const profileRouter = {
     .input(
       z.object({
         name: z.string().min(1, "Name is required"),
-        bio: z.string().min(1, "Bio is required"),
-        image: z.string().url("Invalid URL").optional(),
-        major: z.string().min(1, "Major is required"),
+        bio: z.string().max(255, "Bio is to much").optional(),
+        image: z.string().optional(),
+        major: z.string().optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -89,7 +89,7 @@ export const profileRouter = {
       return { success: true };
     }),
 
-  getMajors: protectedProcedure.query(async ({ ctx }) => {
+  getMajors: publicProcedure.query(async ({ ctx }) => {
     const result = await ctx.db.select().from(majors).execute();
     return result;
   }),

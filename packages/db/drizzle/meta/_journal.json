@@ -71,6 +71,13 @@
       "when": 1741141367957,
       "tag": "0009_noisy_frog_thor",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1742366359533,
+      "tag": "0010_ancient_giant_girl",
+      "breakpoints": true
     }
   ]
 }

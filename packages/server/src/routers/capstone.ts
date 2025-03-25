@@ -37,15 +37,16 @@ const getAllIdeasInputSchema = z.object({
 });
 
 const getAllStudentsInputSchema = z.object({
+    search: z.string().min(2).max(50).optional(), // Search term for name or email
     sort: z.object({
-    field: z.enum(['name', 'major']).default('name'),
-    order: z.enum(['asc', 'desc']).default('asc')
+        field: z.enum(['name', 'major']).default('name'),
+        order: z.enum(['asc', 'desc']).default('asc')
     }).optional(),
     filter: z.object({
-    major: z.union([
-        z.string(), // Single major as string
-        z.array(z.string()) // Multiple majors as array
-    ]).optional()
+        major: z.union([
+            z.string(), // Single major as string
+            z.array(z.string()) // Multiple majors as array
+        ]).optional()
     }).optional()
 });
 
@@ -412,6 +413,7 @@ getAllIdeas: protectedProcedure
         const userId = ctx.session.user.id;
 
         // TODO: if the user is {idea_owner} return only those that can be invited to join the user's idea
+        // TODO: might need to include some for the fields returned by the searchStudent endpoint (e.g., role, email, etc.)
 
         // Base query with all conditions, without the major filter yet
         const conditions = [
@@ -432,6 +434,12 @@ getAllIdeas: protectedProcedure
             // Single major as string
             conditions.push(eq(users.major, input.filter.major));
             }
+        }
+
+        // Apply search condition if provided
+        if (input?.search) {
+            const searchTerm = `%${input.search}%`;
+            conditions.push(sql`${users.name} ILIKE ${searchTerm} OR ${users.email} ILIKE ${searchTerm}`);
         }
         
         const query = ctx.db

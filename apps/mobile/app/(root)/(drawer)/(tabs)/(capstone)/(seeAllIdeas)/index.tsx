@@ -9,12 +9,15 @@ import {
   RefreshControl,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { StyleSheet } from "react-native";
 import { api } from "../../../../../../lib/trpc-client";
 import IdeaCard from "../components/cards/idea-card";
 import { router } from "expo-router";
 import { authClient } from "@/lib/auth-client";
 import { allIdeasPage_APIs } from "../apis";
-import { set } from "react-hook-form";
+import CRangeSlider from "../components/range-slider";
+import { Picker } from "@react-native-picker/picker";
+import CheckBox from "@react-native-community/checkbox";
 
 interface Project {
   id: string;
@@ -51,6 +54,24 @@ const SeeAllIdeas: React.FC = () => {
   const { data: session } = authClient.useSession();
   const userId = session!.user!.id;
   const utils = api.useUtils();
+
+  const [showFilters, setShowFilters] = useState(false);
+  const [range, setRange] = useState({ min: 1, max: 6 });
+  const [selectedSort, setSelectedSort] = useState<"created_at" | "title" | "seats">("title");
+  const sortOptionsText = ["Title", "Created At", "Seats"];
+  const sortOptions = ["title", "created_at", "seats"];
+  const [sortCriteria, setSortCriteria] = useState<"asc" | "desc">("asc");
+  const sortCriteriaText = ["Ascending", "Descending"];
+  const sortCriteriaOptions = ["asc", "desc"];
+  const [dirty, setDirty] = useState(false);  
+
+  const rangeChanged = (min: number, max: number): void => {
+    if (min === range.min && max === range.max) {
+      return;
+    }
+    setRange({ min, max });
+    setDirty(true);
+  }
 
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
@@ -153,7 +174,7 @@ const SeeAllIdeas: React.FC = () => {
   useEffect(() => {
     if (!isFetching) {
       setIsFetching(true);
-      fetchIdeas({});
+      fetchIdeas({ });
       utils.capstone.getIdeaByUserId.invalidate();
       utils.capstone.getIdeaMembers.invalidate();
       utils.capstone.getMembershipRequests.invalidate();
@@ -166,9 +187,46 @@ const SeeAllIdeas: React.FC = () => {
         setProjects(formattedProjects(searchResults));
       }
     } else {
-      fetchIdeas({}); // Fetch all ideas when query is empty
+      setDirty(false);
+      fetchIdeas({
+
+      }); // Fetch all ideas when query is empty
     }
   }, [debouncedQuery, searchResults]);
+
+  const sortCriteriaChanged = (itemValue: string): void => {
+    if (itemValue === sortCriteria) {
+      return;
+    }
+    setSortCriteria(itemValue as "asc" | "desc");
+    setDirty(true);
+  };
+
+  const selectedSortChanged = (itemValue: string): void => {
+    if (itemValue === selectedSort) {
+      return;
+    }
+    setSelectedSort(itemValue as "created_at" | "title" | "seats");
+    setDirty(true);
+  };
+
+  useEffect(() => {
+    if (dirty && !showFilters) {
+      setDirty(false);
+      fetchIdeas({
+        sort: {
+          field: selectedSort,
+          order: sortCriteria,
+        },
+        filter: {
+          seats: {
+            min: range.min,
+            max: range.max, 
+          },
+        },
+      });
+    }
+  }, [dirty, showFilters]);
 
   const formattedProjects = (data: Project[]): IdeaCardProps[] =>
     data.map((project: Project) => ({
@@ -235,6 +293,68 @@ const SeeAllIdeas: React.FC = () => {
             <Feather name="search" size={20} color="#9ca3af" />
           </TouchableOpacity>
         </View>
+        <View className="flex items-center bg-white rounded-xl pr-3 pl-3 pt-2 pb-2 mx-4">
+          <TouchableOpacity
+            onPress={() => setShowFilters(!showFilters)}
+          >
+            <View className="flex-row items-center ">
+              <Feather name="filter" size={20} color="#666" />
+              <Text >Filters</Text>
+              {showFilters && (
+                <Feather
+                name="chevron-up"
+                size={20}
+                color="#666"
+              />
+              )}
+              {!showFilters && (
+                <Feather
+                name="chevron-down"
+                size={20}
+                color="#666"
+              />
+              )}
+            </View>
+          </TouchableOpacity>
+          {showFilters && (
+            <View>
+              {/* <CheckBox
+                disabled={false}
+                value={showFilters}
+                onValueChange={(newValue) => setShowFilters(newValue)}
+              ></CheckBox> */}
+              <View style={styles.filters}>
+                <View style={styles.filterItem}>
+                  <Text style={styles.filterLabel}>Sort By</Text>
+                  <Picker
+                    selectedValue={selectedSort}
+                    onValueChange={(itemValue) => selectedSortChanged(itemValue)}
+                    style={styles.picker}
+                  >
+                    {sortOptions.map((sort, index) => (
+                      <Picker.Item key={sort} label={sortOptionsText[index]} value={sort} />
+                    ))}
+                  </Picker>
+                </View>
+              </View>
+              <View style={styles.filters}>
+                <View style={styles.filterItem}>
+                  <Text style={styles.filterLabel}>Sort Criteria</Text>
+                  <Picker
+                    selectedValue={sortCriteria}
+                    onValueChange={(itemValue) => sortCriteriaChanged(itemValue)}
+                    style={styles.picker}
+                  >
+                    {sortCriteriaOptions.map((sort, index) => (
+                      <Picker.Item key={sort} label={sortCriteriaText[index]} value={sort} />
+                    ))}
+                  </Picker>
+                </View>
+              </View>
+              <CRangeSlider label="Seats" min={1} max={6} currentRange={range} onValuesChange={rangeChanged}></CRangeSlider>
+            </View>
+          )}
+        </View>
         <Text className="text-lg font-bold text-gray-800 ml-4 mb-4">
           {" "}
           Results: {projects.length}
@@ -272,5 +392,88 @@ const SeeAllIdeas: React.FC = () => {
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#f5f5f5",
+  },
+  header: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 16,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f0f0f0",
+    borderRadius: 8,
+    padding: 8,
+    marginBottom: 16,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+  },
+  filterToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  filterToggleText: {
+    marginLeft: 8,
+    color: "#666",
+  },
+  filterToggleIcon: {
+    marginLeft: 4,
+  },
+  filterToggleIconRotated: {
+    transform: [{ rotate: "180deg" }],
+  },
+  filters: {
+    backgroundColor: "#f9f9f9",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
+  },
+  filterItem: {
+    marginBottom: 16,
+  },
+  filterLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 4,
+    color: "#333",
+  },
+  picker: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+  },
+  clubList: {
+    padding: 16,
+  },
+  joinButton: {
+    backgroundColor: "#4CAF50",
+    padding: 12,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  joinButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  noResults: {
+    textAlign: "center",
+    marginTop: 32,
+    color: "#666",
+  },
+});
 
 export default SeeAllIdeas;

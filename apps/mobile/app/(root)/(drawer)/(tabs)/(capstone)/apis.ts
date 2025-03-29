@@ -8,6 +8,8 @@ export  async function projectPage_APIs(utiles: any) {
   await utiles.capstone.getIdeaById.invalidate();
   await utiles.capstone.getOwnerIdea.invalidate();
   await utiles.capstone.exitTeam.invalidate();
+  await utiles.capstone.getOwnerInvitations.invalidate();
+  await utiles.capstone.getInvitations.invalidate();
 }
 
 export  async function mainCapstonPage_APIs(utiles: any) {

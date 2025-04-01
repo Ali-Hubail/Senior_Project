@@ -11,7 +11,7 @@ interface PriceRangeSliderProps {
 
 const CRangeSlider: React.FC<PriceRangeSliderProps> = ({ label, min, max, currentRange, onValuesChange }) => {
     return (
-        <View className='ml-4 mr-4 mt-4'>
+        <View className='ml-4 mr-4 mt-4 h-32'>
             <Text className='font-bold'>{label}</Text>
             <RangeSlider
                 min={min}

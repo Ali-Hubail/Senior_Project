@@ -23,11 +23,13 @@
     "Env": "./env.ts"
   },
   "dependencies": {
+    "@react-native-picker/picker": "^2.11.0",
     "concurrently": "^9.1.2",
     "expo": "~52.0.27",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-native-otp-entry": "^1.8.2",
-    "react-native-otp-textinput": "^1.1.6"
+    "react-native-otp-textinput": "^1.1.6",
+    "react-native-picker-select": "^9.3.1"
   }
 }

@@ -18,6 +18,7 @@ import { allIdeasPage_APIs } from "../apis";
 import CRangeSlider from "../components/range-slider";
 import { Picker } from "@react-native-picker/picker";
 import CheckBox from "@react-native-community/checkbox";
+import { CSelect } from "../components/select";
 
 interface Project {
   id: string;
@@ -58,11 +59,17 @@ const SeeAllIdeas: React.FC = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [range, setRange] = useState({ min: 1, max: 6 });
   const [selectedSort, setSelectedSort] = useState<"created_at" | "title" | "seats">("title");
-  const sortOptionsText = ["Title", "Created At", "Seats"];
-  const sortOptions = ["title", "created_at", "seats"];
+  const  sortOptionsItems = [
+    { label: "Title", value: "title" },
+    { label: "Created At", value: "created_at" },
+    { label: "Seats", value: "seats" },
+  ];
   const [sortCriteria, setSortCriteria] = useState<"asc" | "desc">("asc");
-  const sortCriteriaText = ["Ascending", "Descending"];
-  const sortCriteriaOptions = ["asc", "desc"];
+  const sortCriteriaItems = [
+    { label: "Ascending", value: "asc" },
+    { label: "Descending", value: "desc" },
+  ];
+
   const [dirty, setDirty] = useState(false);  
 
   const rangeChanged = (min: number, max: number): void => {
@@ -90,8 +97,10 @@ const SeeAllIdeas: React.FC = () => {
   useEffect(() => {
     const handler = setTimeout(() => {
       if (searchQuery.length >= 2) {
+        setDirty(true);
         setDebouncedQuery(searchQuery);
-      } else if (searchQuery.length === 0) {
+      } else if (searchQuery.length < 2) {
+        setDirty(true);
         setDebouncedQuery("");
       }
     }, 1000);
@@ -168,8 +177,8 @@ const SeeAllIdeas: React.FC = () => {
     },
   });
 
-  const { data: searchResults, isPending: isLoading } =
-    api.capstone.searchIdeas.useQuery({ title: debouncedQuery });
+  // const { data: searchResults, isPending: isLoading } =
+  //   api.capstone.searchIdeas.useQuery({ title: debouncedQuery });
 
   useEffect(() => {
     if (!isFetching) {
@@ -181,18 +190,18 @@ const SeeAllIdeas: React.FC = () => {
     }
   }, [fetchIdeas, isFetching]);
 
-  useEffect(() => {
-    if (debouncedQuery.length >= 2) {
-      if (searchResults && Array.isArray(searchResults)) {
-        setProjects(formattedProjects(searchResults));
-      }
-    } else {
-      setDirty(false);
-      fetchIdeas({
+  // useEffect(() => {
+  //   if (debouncedQuery.length >= 2) {
+  //     if (searchResults && Array.isArray(searchResults)) {
+  //       setProjects(formattedProjects(searchResults));
+  //     }
+  //   } else {
+  //     setDirty(false);
+  //     fetchIdeas({
 
-      }); // Fetch all ideas when query is empty
-    }
-  }, [debouncedQuery, searchResults]);
+  //     }); // Fetch all ideas when query is empty
+  //   }
+  // }, [debouncedQuery, searchResults]);
 
   const sortCriteriaChanged = (itemValue: string): void => {
     if (itemValue === sortCriteria) {
@@ -213,20 +222,39 @@ const SeeAllIdeas: React.FC = () => {
   useEffect(() => {
     if (dirty && !showFilters) {
       setDirty(false);
-      fetchIdeas({
-        sort: {
-          field: selectedSort,
-          order: sortCriteria,
-        },
-        filter: {
-          seats: {
-            min: range.min,
-            max: range.max, 
+      if (debouncedQuery.length < 2) {
+        fetchIdeas({
+          sort: {
+            field: selectedSort,
+            order: sortCriteria,
           },
-        },
-      });
+          filter: {
+            seats: {
+              min: range.min,
+              max: range.max, 
+            },
+          },
+        });
+      }
+      else {
+        fetchIdeas({
+          search: {
+            title: debouncedQuery.trim(),
+          },
+          sort: {
+            field: selectedSort,
+            order: sortCriteria,
+          },
+          filter: {
+            seats: {
+              min: range.min,
+              max: range.max, 
+            },
+          },
+        })
+      ;}
     }
-  }, [dirty, showFilters]);
+  }, [dirty, showFilters, debouncedQuery]);
 
   const formattedProjects = (data: Project[]): IdeaCardProps[] =>
     data.map((project: Project) => ({
@@ -293,6 +321,7 @@ const SeeAllIdeas: React.FC = () => {
             <Feather name="search" size={20} color="#9ca3af" />
           </TouchableOpacity>
         </View>
+        
         <View className="flex items-center bg-white rounded-xl pr-3 pl-3 pt-2 pb-2 mx-4">
           <TouchableOpacity
             onPress={() => setShowFilters(!showFilters)}
@@ -316,42 +345,30 @@ const SeeAllIdeas: React.FC = () => {
               )}
             </View>
           </TouchableOpacity>
+
           {showFilters && (
             <View>
-              {/* <CheckBox
-                disabled={false}
-                value={showFilters}
-                onValueChange={(newValue) => setShowFilters(newValue)}
-              ></CheckBox> */}
               <View style={styles.filters}>
                 <View style={styles.filterItem}>
                   <Text style={styles.filterLabel}>Sort By</Text>
-                  <Picker
-                    selectedValue={selectedSort}
+                  <CSelect
+                    items={sortOptionsItems}
                     onValueChange={(itemValue) => selectedSortChanged(itemValue)}
-                    style={styles.picker}
-                  >
-                    {sortOptions.map((sort, index) => (
-                      <Picker.Item key={sort} label={sortOptionsText[index]} value={sort} />
-                    ))}
-                  </Picker>
+                    placeholder={{ label: "Title", value: "title" }}
+                  />
                 </View>
               </View>
               <View style={styles.filters}>
                 <View style={styles.filterItem}>
                   <Text style={styles.filterLabel}>Sort Criteria</Text>
-                  <Picker
-                    selectedValue={sortCriteria}
+                  <CSelect
+                    items={sortCriteriaItems}
                     onValueChange={(itemValue) => sortCriteriaChanged(itemValue)}
-                    style={styles.picker}
-                  >
-                    {sortCriteriaOptions.map((sort, index) => (
-                      <Picker.Item key={sort} label={sortCriteriaText[index]} value={sort} />
-                    ))}
-                  </Picker>
+                    placeholder={{ label: "Ascending", value: "asc" }}
+                  />
                 </View>
               </View>
-              <CRangeSlider label="Seats" min={1} max={6} currentRange={range} onValuesChange={rangeChanged}></CRangeSlider>
+              <CRangeSlider label="Seats" min={1} max={6} currentRange={range} onValuesChange={rangeChanged} />
             </View>
           )}
         </View>
@@ -438,8 +455,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "180deg" }],
   },
   filters: {
-    backgroundColor: "#f9f9f9",
-    padding: 16,
+    padding: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#e0e0e0",
   },

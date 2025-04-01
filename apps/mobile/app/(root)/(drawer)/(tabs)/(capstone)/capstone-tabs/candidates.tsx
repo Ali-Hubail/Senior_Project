@@ -7,6 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  StyleSheet,
 } from "react-native";
 import CandidateCard from "../components/cards/candidate-card";
 import { useEffect, useState } from "react";
@@ -18,6 +19,7 @@ import CustomModal from "../components/custom-modal";
 import { getInvitationsCount, getMyIdeaId } from "../service";
 import CustomToast from "../components/custom-toast";
 import { set } from "react-hook-form";
+import { CSelect } from "../components/select";
 
 interface CandidateCardProps {
   student: {
@@ -43,6 +45,24 @@ export default function CandidatesScreen() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  const [showFilters, setShowFilters] = useState(false);
+  const  sortOptionsItems = [
+    { label: "Name", value: "name" },
+    { label: "Major", value: "major" },
+    { label: "Seats", value: "seats" },
+  ];
+  const [selectedSort, setSelectedSort] = useState<"name" | "major">("name");
+
+  const sortCriteriaItems = [
+    { label: "Ascending", value: "asc" },
+    { label: "Descending", value: "desc" },
+  ];
+  const [sortCriteria, setSortCriteria] = useState<"asc" | "desc">("asc");
+
+  const [selectedMajor, setSelectedMajor] = useState<string>("");
+
+  const [dirty, setDirty] = useState(false);  
 
   const { invitationsCount, isLoading_iCount, isError_iCount } =
     getInvitationsCount(userId);
@@ -72,8 +92,10 @@ export default function CandidatesScreen() {
   useEffect(() => {
     const handler = setTimeout(() => {
       if (searchQuery.length >= 2) {
+        setDirty(true);
         setDebouncedQuery(searchQuery);
-      } else if (searchQuery.length <= 1) {
+      } else if (searchQuery.length < 2) {
+        setDirty(true);
         setDebouncedQuery("");
       }
     }, 1000);
@@ -119,6 +141,35 @@ export default function CandidatesScreen() {
       fetchStudents({});
     }
   }, [fetchStudents, isFetching]);
+
+  useEffect(() => {
+    if (dirty && !showFilters) {
+      if (debouncedQuery.length >= 2) {
+        fetchStudents({
+          search: debouncedQuery,
+          sort: {
+            field: selectedSort,
+            order: sortCriteria,
+          },
+          filter: {
+            major: selectedMajor,
+          }
+        });
+      }
+      else {
+        fetchStudents({
+          sort: {
+            field: selectedSort,
+            order: sortCriteria,
+          },
+          filter: {
+            major: selectedMajor,
+          }
+        });
+      }
+      setDirty(false);
+    }
+  }, [dirty, showFilters, debouncedQuery]);
 
   const showCandidateModal = (candidateID: string) => {
     const foundCandidate = candidates.find((c) => c.student.id === candidateID);
@@ -205,6 +256,22 @@ export default function CandidatesScreen() {
     inviteToJoinTeam({ userId: candidate!.id, ideaId: ideaID });
   };
 
+  const sortCriteriaChanged = (itemValue: string): void => {
+    if (itemValue === sortCriteria) {
+      return;
+    }
+    setSortCriteria(itemValue as "asc" | "desc");
+    setDirty(true);
+  };
+
+  const selectedSortChanged = (itemValue: string): void => {
+    if (itemValue === selectedSort) {
+      return;
+    }
+    setSelectedSort(itemValue as "name" | "major");
+    setDirty(true);
+  };
+
   if (isLoading_fetchStudents) {
     return (
       <View className="flex-1 justify-center items-center bg-gray-100">
@@ -243,6 +310,65 @@ export default function CandidatesScreen() {
           <TouchableOpacity>
             <Feather name="search" size={20} color="#9ca3af" />
           </TouchableOpacity>
+        </View>
+        <View className="flex items-center bg-white rounded-xl pr-3 pl-3 pt-2 pb-2 mx-4">
+          <TouchableOpacity
+            onPress={() => setShowFilters(!showFilters)}
+          >
+            <View className="flex-row items-center ">
+              <Feather name="filter" size={20} color="#666" />
+              <Text >Filters</Text>
+              {showFilters && (
+                <Feather
+                name="chevron-up"
+                size={20}
+                color="#666"
+              />
+              )}
+              {!showFilters && (
+                <Feather
+                name="chevron-down"
+                size={20}
+                color="#666"
+              />
+              )}
+            </View>
+          </TouchableOpacity>
+
+          {showFilters && (
+            <View>
+              <View style={styles.filters}>
+                <View style={styles.filterItem}>
+                  <Text style={styles.filterLabel}>Sort By</Text>
+                  <CSelect
+                    items={sortOptionsItems}
+                    onValueChange={(itemValue) => selectedSortChanged(itemValue)}
+                    placeholder={{ label: "Name", value: "name" }}
+                  />
+                </View>
+              </View>
+              <View style={styles.filters}>
+                <View style={styles.filterItem}>
+                  <Text style={styles.filterLabel}>Sort Criteria</Text>
+                  <CSelect
+                    items={sortCriteriaItems}
+                    onValueChange={(itemValue) => sortCriteriaChanged(itemValue)}
+                    placeholder={{ label: "Ascending", value: "asc" }}
+                  />
+                </View>
+              </View>
+              <View style={styles.filters}>
+                <View style={styles.filterItem}>
+                  <Text style={styles.filterLabel}>Major</Text>
+                  <CSelect
+                    items={sortCriteriaItems}
+                    onValueChange={(itemValue) => sortCriteriaChanged(itemValue)}
+                    placeholder={{ label: "Ascending", value: "asc" }}
+                  />
+                </View>
+              </View>
+            </View>
+          )}
         </View>
         <View className="flex-row justify-between items-center mb-3 ml-5 mr-5">
           <Text className="text-lg font-bold text-gray-800">
@@ -308,3 +434,85 @@ export default function CandidatesScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#f5f5f5",
+  },
+  header: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 16,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f0f0f0",
+    borderRadius: 8,
+    padding: 8,
+    marginBottom: 16,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+  },
+  filterToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  filterToggleText: {
+    marginLeft: 8,
+    color: "#666",
+  },
+  filterToggleIcon: {
+    marginLeft: 4,
+  },
+  filterToggleIconRotated: {
+    transform: [{ rotate: "180deg" }],
+  },
+  filters: {
+    padding: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
+  },
+  filterItem: {
+    marginBottom: 16,
+  },
+  filterLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 4,
+    color: "#333",
+  },
+  picker: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+  },
+  clubList: {
+    padding: 16,
+  },
+  joinButton: {
+    backgroundColor: "#4CAF50",
+    padding: 12,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  joinButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  noResults: {
+    textAlign: "center",
+    marginTop: 32,
+    color: "#666",
+  },
+});

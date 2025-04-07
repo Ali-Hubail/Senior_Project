@@ -21,6 +21,24 @@ import CustomToast from "../components/custom-toast";
 import { set } from "react-hook-form";
 import { CSelect } from "../components/select";
 
+const CAPSTONE_DEPARTMENTS = {
+  "": "All",
+  "COE": "Computer Engineering",
+  "CS": "Information & Computer Science",
+  "ISE": "Industrial and Systems Engineering",
+  "CHE": "Chemical Engineering",
+  "AE": "Aerospace Engineering",
+  "EE": "Electrical Engineering",
+  "CE": "Civil & Environment Engineering",
+  "ME": "Mechanical Engineering",
+  "CIE": "Control & Instrumentation Engineering",
+  "MSE": "Material Sciences and Engineering",
+  "ARE": "Arch. Engg & Construction Mgt",
+  "BIOE": "Bioengineering", 
+
+  // Add more majors-departments as needed
+};
+
 interface CandidateCardProps {
   student: {
     id: string;
@@ -50,7 +68,6 @@ export default function CandidatesScreen() {
   const  sortOptionsItems = [
     { label: "Name", value: "name" },
     { label: "Major", value: "major" },
-    { label: "Seats", value: "seats" },
   ];
   const [selectedSort, setSelectedSort] = useState<"name" | "major">("name");
 
@@ -60,7 +77,14 @@ export default function CandidatesScreen() {
   ];
   const [sortCriteria, setSortCriteria] = useState<"asc" | "desc">("asc");
 
+  const majorItems = Object.entries(CAPSTONE_DEPARTMENTS).map(([key, value]) => ({
+    label: value,
+    value: key,
+  }));
+
   const [selectedMajor, setSelectedMajor] = useState<string>("");
+
+
 
   const [dirty, setDirty] = useState(false);  
 
@@ -145,27 +169,48 @@ export default function CandidatesScreen() {
   useEffect(() => {
     if (dirty && !showFilters) {
       if (debouncedQuery.length >= 2) {
-        fetchStudents({
-          search: debouncedQuery,
-          sort: {
-            field: selectedSort,
-            order: sortCriteria,
-          },
-          filter: {
-            major: selectedMajor,
-          }
-        });
+        if (selectedMajor !== "") {
+          fetchStudents({
+            search: debouncedQuery,
+            sort: {
+              field: selectedSort,
+              order: sortCriteria,
+            },
+            filter: {
+              major: [selectedMajor],
+            }
+          });
+        }
+        else {
+          fetchStudents({
+            search: debouncedQuery,
+            sort: {
+              field: selectedSort,
+              order: sortCriteria,
+            },
+          });
+        }
       }
       else {
-        fetchStudents({
-          sort: {
-            field: selectedSort,
-            order: sortCriteria,
-          },
-          filter: {
-            major: selectedMajor,
-          }
-        });
+        if (selectedMajor !== "") {
+          fetchStudents({
+            sort: {
+              field: selectedSort,
+              order: sortCriteria,
+            },
+            filter: {
+              major: [selectedMajor],
+            }
+          });
+        }
+        else {
+          fetchStudents({
+            sort: {
+              field: selectedSort,
+              order: sortCriteria,
+            },
+          });
+        }
       }
       setDirty(false);
     }
@@ -272,6 +317,14 @@ export default function CandidatesScreen() {
     setDirty(true);
   };
 
+  const selectedMajorChanged = (itemValue: string): void => {
+    if (itemValue === selectedMajor) {
+      return;
+    }
+    setSelectedMajor(itemValue);
+    setDirty(true);
+  };
+
   if (isLoading_fetchStudents) {
     return (
       <View className="flex-1 justify-center items-center bg-gray-100">
@@ -361,9 +414,9 @@ export default function CandidatesScreen() {
                 <View style={styles.filterItem}>
                   <Text style={styles.filterLabel}>Major</Text>
                   <CSelect
-                    items={sortCriteriaItems}
-                    onValueChange={(itemValue) => sortCriteriaChanged(itemValue)}
-                    placeholder={{ label: "Ascending", value: "asc" }}
+                    items={majorItems}
+                    onValueChange={(itemValue) => selectedMajorChanged(itemValue)}
+                    placeholder={{ label: "All", value: "" }}
                   />
                 </View>
               </View>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "@repo/ui/globals.css";
-import Navbar from "@/components/navbar";
+// import Navbar from "@/components/navbar";
 import { Toaster } from "@repo/ui/components/toaster";
 import { TRPCReactProvider } from "@/trpc/client";
 
@@ -26,8 +26,8 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${poppins.className} antialiased`}>
         <TRPCReactProvider>
-          <Navbar />
-          <main className="dark:grainy-dark flex light:grainy-light flex-col min-h-screen pt-20">
+          {/* <Navbar /> */}
+          <main className="dark:grainy-dark flex light:grainy-light flex-col min-h-screen ">
             {children}
             <Toaster />
           </main>

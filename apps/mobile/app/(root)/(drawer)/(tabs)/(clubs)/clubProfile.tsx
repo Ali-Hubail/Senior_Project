@@ -33,69 +33,6 @@ const ClubProfile = () => {
     clubID: validClubID,
   });
 
-  // const clubInfo = {
-  //   name: "Mental and E-Sports Club",
-  //   logo: "/placeholder.svg?height=100&width=100",
-  //   coverImage: "/placeholder.svg?height=300&width=600",
-  //   description:
-  //     "The official account of the Mental and Electronic Sports club at King Fahd University of Petroleum and Minerals. We aim to create a competitive environment for the gaming community and prepare various events and competitions.",
-  //   stats: {
-  //     members: 42,
-  //     events: 12,
-  //     tournaments: 8,
-  //   },
-  //   team: [
-  //     {
-  //       id: "1",
-  //       name: "Ahmed",
-  //       role: "A",
-  //       avatar: "/placeholder.svg?height=60&width=60",
-  //     },
-  //     {
-  //       id: "2",
-  //       name: "Youssef",
-  //       role: "Member",
-  //       avatar: "/placeholder.svg?height=60&width=60",
-  //     },
-  //     {
-  //       id: "3",
-  //       name: "Ali",
-  //       role: "Member",
-  //       avatar: "/placeholder.svg?height=60&width=60",
-  //     },
-  //     {
-  //       id: "4",
-  //       name: "Haider",
-  //       role: "Member",
-  //       avatar: "/placeholder.svg?height=60&width=60",
-  //     },
-  //     {
-  //       id: "5",
-  //       name: "Hassan",
-  //       role: "Member",
-  //       avatar: "/placeholder.svg?height=60&width=60",
-  //     },
-  //     {
-  //       id: "6",
-  //       name: "Ibrahim",
-  //       role: "Member",
-  //       avatar: "/placeholder.svg?height=60&width=60",
-  //     },
-  //     {
-  //       id: "7",
-  //       name: "Fahd",
-  //       role: "Member",
-  //       avatar: "/placeholder.svg?height=60&width=60",
-  //     },
-  //     {
-  //       id: "8",
-  //       name: "Samer",
-  //       role: "Member",
-  //       avatar: "/placeholder.svg?height=60&width=60",
-  //     },
-  //   ],
-  // };
-
   type ClubInfo = {
     id: string;
     name: string;
@@ -210,49 +147,49 @@ const ClubProfile = () => {
                 </Text>
                 <Text style={styles.statLabel}>Members</Text>
               </View>
+              <View style={styles.statsSpacing} />
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>
                   📅 {clubInfo.events.length}
                 </Text>
                 <Text style={styles.statLabel}>Events</Text>
               </View>
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>
-                  🏆 {clubInfo.clubMembers.length}
-                </Text>
-                <Text style={styles.statLabel}>Tournaments</Text>
-              </View>
+              <View style={styles.statItem}></View>
             </View>
-
-            <TouchableOpacity style={styles.followButton}>
-              <Text style={styles.followButtonText}>Follow</Text>
-              <Text style={styles.followButtonPlus}>+</Text>
-            </TouchableOpacity>
           </View>
         </View>
 
         {/* Tabs */}
         <View style={styles.tabsContainer}>
-          {[
-            { id: "team", icon: "👥" },
-            { id: "events", icon: "📅" },
-            { id: "achievements", icon: "🏆" },
-          ].map((tab) => (
-            <TouchableOpacity
-              key={tab.id}
-              onPress={() => setActiveTab(tab.id)}
-              style={[styles.tab, activeTab === tab.id && styles.activeTab]}
+          <TouchableOpacity
+            onPress={() => setActiveTab("team")}
+            style={[styles.tab, activeTab === "team" && styles.activeTab]}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "team" && styles.activeTabText,
+              ]}
             >
-              <Text
-                style={[
-                  styles.tabText,
-                  activeTab === tab.id && styles.activeTabText,
-                ]}
-              >
-                {tab.icon} {tab.id}
-              </Text>
-            </TouchableOpacity>
-          ))}
+              👥 Team
+            </Text>
+          </TouchableOpacity>
+
+          <View style={styles.tabSpacing} />
+
+          <TouchableOpacity
+            onPress={() => setActiveTab("events")}
+            style={[styles.tab, activeTab === "events" && styles.activeTab]}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "events" && styles.activeTabText,
+              ]}
+            >
+              📅 Events
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Tab Content */}
@@ -270,13 +207,6 @@ const ClubProfile = () => {
             <View style={styles.emptyState}>
               <Text style={styles.emptyStateText}>
                 Upcoming events will appear here
-              </Text>
-            </View>
-          )}
-          {activeTab === "achievements" && (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyStateText}>
-                Club achievements will appear here
               </Text>
             </View>
           )}
@@ -355,7 +285,7 @@ const styles = StyleSheet.create({
   },
   statsContainer: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "center",
     marginTop: 16,
     paddingTop: 16,
     borderTopWidth: 1,
@@ -363,6 +293,9 @@ const styles = StyleSheet.create({
   },
   statItem: {
     alignItems: "center",
+  },
+  statsSpacing: {
+    width: 40,
   },
   statValue: {
     fontSize: 16,
@@ -397,14 +330,17 @@ const styles = StyleSheet.create({
   tabsContainer: {
     flexDirection: "row",
     paddingHorizontal: 16,
-    marginTop: 16,
+    marginTop: 20,
     borderBottomWidth: 1,
     borderBottomColor: "#E5E7EB",
+    justifyContent: "center",
   },
   tab: {
     paddingVertical: 12,
     paddingHorizontal: 16,
-    marginRight: 16,
+  },
+  tabSpacing: {
+    width: 40,
   },
   activeTab: {
     borderBottomWidth: 2,

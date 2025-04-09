@@ -12,13 +12,8 @@ export default function AuthButtons() {
   const session = data;
 
   return !session ? (
-    <div className="flex gap-2 justify-center">
-      <Link href="/sign-in">
-        <Button>Sign In</Button>
-      </Link>
-      <Link href="/sign-up">
-        <Button>Sign Up</Button>
-      </Link>
+    <div className="flex items-center gap-2">
+      <Button asChild></Button>
     </div>
   ) : (
     <div className="flex items-center gap-2">

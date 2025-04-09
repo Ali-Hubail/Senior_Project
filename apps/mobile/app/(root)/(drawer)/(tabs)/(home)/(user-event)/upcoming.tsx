@@ -1,25 +1,9 @@
 import { cn } from "@repo/ui/lib/utils";
-
 import { authClient } from "@/lib/auth-client";
-import {
-  Alert,
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  Image,
-  FlatList,
-  SafeAreaView,
-} from "react-native";
-import { router, Stack } from "expo-router";
+import { View, Text, ActivityIndicator, FlatList } from "react-native";
 import { api } from "@/lib/trpc-client";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ViewEvent from "@/components/view-event";
-
-// Get the device's screen width
 
 const Index = () => {
   const { top } = useSafeAreaInsets();
@@ -34,15 +18,36 @@ const Index = () => {
 
   return (
     <>
-      <View className={"p-4"}>
-        <FlatList
-          data={events}
-          keyExtractor={(item) => item.events.id}
-          renderItem={({ item }) => (
-            <ViewEvent event={{ Event: item.events }} showCancel={true} />
-          )}
-          contentContainerStyle={{ paddingBottom: 20 }} // Optional padding for spacing
-        />
+      <View className="flex-1 bg-gray-100">
+        {eventsPending ? (
+          <View className="flex-1 justify-center items-center">
+            <ActivityIndicator size="large" color="#0000ff" />
+          </View>
+        ) : events && events.length > 0 ? (
+          <FlatList
+            data={events}
+            keyExtractor={(item) => item.events.id}
+            renderItem={({ item }) => (
+              <ViewEvent
+                event={{
+                  Event: {
+                    ...item.events,
+                    eventImage: item.events.image,
+                    ownerImage: null,
+                  },
+                }}
+                showCancel={true}
+              />
+            )}
+            contentContainerStyle={{ paddingVertical: 16 }}
+          />
+        ) : (
+          <View className="flex-1 justify-center items-center p-4">
+            <Text className="text-gray-500 text-lg">
+              No upcoming events found
+            </Text>
+          </View>
+        )}
       </View>
     </>
   );

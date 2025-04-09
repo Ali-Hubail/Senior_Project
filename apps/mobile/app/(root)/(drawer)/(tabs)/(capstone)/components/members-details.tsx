@@ -49,7 +49,7 @@ export default function MembersDetails({
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 3000);
       } else if (response.status === "success") {
-        utils.capstone.getAllIdeas.invalidate();
+        // utils.capstone.getAllIdeas.invalidate();
         utils.capstone.getIdeaMembers.invalidate();
         setToastMessage("✅ Member removed successfully!");
         setModalVisible(false);
@@ -84,7 +84,7 @@ export default function MembersDetails({
   };
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} className="mb-3">
       <View className="flex-row items-center justify-between px-6">
         <Text className="text-lg text-center font-bold mb-2">Our Team</Text>
         <View

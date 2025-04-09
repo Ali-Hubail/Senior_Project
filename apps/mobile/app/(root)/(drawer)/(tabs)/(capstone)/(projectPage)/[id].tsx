@@ -18,6 +18,7 @@ import CustomToast from "../components/custom-toast";
 import RequestCard from "../components/cards/request-card";
 import CustomModal from "../components/custom-modal";
 import { mainCapstonPage_APIs, projectPage_APIs } from "../apis";
+import Collapsable from "../components/collapsable";
 
 export default function IdeaPage() {
   const { id } = useLocalSearchParams();
@@ -99,6 +100,12 @@ export default function IdeaPage() {
     role: memmber.role,
     major: memmber.major,
   }))!;
+
+  const {
+    data: apiData_invitations,
+    isPending: isLoading_invitations,
+    isError: isError_invitations,
+  } = api.capstone.getOwnerInvitations.useQuery(id.toString());
 
   const totalSlots = 6; // Total available member slots
   const filledSlots = members?.length;
@@ -350,7 +357,7 @@ export default function IdeaPage() {
       } else {
         return (
           <View className="h-full">
-            <ScrollView className="bg-white shadow-md">
+            <ScrollView className="bg-white shadow-md ">
               {/* Tabs Container */}
               <TabSwitcher
                 tabs={["Project Details", "Members"]}
@@ -360,12 +367,12 @@ export default function IdeaPage() {
 
               {/* Members Details */}
               <MembersDetails ideaID={id.toString()} members={members} />
-              <View className="flex-row items-center justify-between px-6">
+              {/* <View className="flex-row items-center justify-between px-6">
                 <Text className="text-lg text-center font-bold mb-2">
                   Membership Requests
                 </Text>
                 <View
-                  className="h-8  rounded-full flex items-center justify-center bg-green-500 "
+                  className="h-8  rounded-full flex items-center justify-center bg-green-500 mb-2"
                   style={{
                     paddingHorizontal: 10, // optional, for better spacing
                   }}
@@ -374,9 +381,19 @@ export default function IdeaPage() {
                     {apiData_requests?.length}
                   </Text>
                 </View>
-              </View>
+              </View> */}
+              <Collapsable
+                cardName="Membership Requests"
+                cardIcon="inbox"
+                array={apiData_requests}
+              />
+              <Collapsable
+                cardName="Invitations"
+                cardIcon="mail"
+                array={apiData_invitations}
+              />
 
-              {apiData_requests?.map((request) => (
+              {/* {apiData_requests?.map((request) => (
                 <RequestCard
                   setModalLoading={setModalLoading}
                   setModalVisible={setModalVisible}
@@ -390,7 +407,7 @@ export default function IdeaPage() {
                   request={request}
                   ideaID={id.toString()}
                 />
-              ))}
+              ))} */}
             </ScrollView>
           </View>
         );
@@ -398,7 +415,7 @@ export default function IdeaPage() {
     } else if (userType === "member") {
       return (
         <View>
-          <ScrollView className="bg-white shadow-md">
+          <ScrollView className="bg-white shadow-md ">
             {/* Project Details */}
             <ProjectDetails project={project} />
             {/* Members Details */}

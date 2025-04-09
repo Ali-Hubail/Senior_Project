@@ -102,6 +102,7 @@ export const eventsRouter = {
           ownerImage: eventOwners.image,
           eventImage: events.image,
           eventType: eventOwners.type,
+          ownerNmae: eventOwners.name,
           registeredCount: sql<number>`COALESCE(COUNT(attendances.id), 0)`.as(
             "registeredCount",
           ),
@@ -123,6 +124,7 @@ export const eventsRouter = {
           eventOwners.image,
           events.image,
           eventOwners.type,
+          eventOwners.name,
         )
         .orderBy(asc(events.eventDate))
         .then((results) => results[0]);

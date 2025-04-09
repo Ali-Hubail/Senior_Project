@@ -109,13 +109,15 @@ export default function InvitationsScreen() {
   const content = () => {
     return (
       <View className="h-full">
-        <ScrollView className="bg-white shadow-md">
+        <ScrollView className="shadow-md">
           {/* Tabs Container */}
 
           {apiData_Invitations?.map((invitation, index) => (
             <TouchableOpacity
+              activeOpacity={0.7}
               key={index}
               onPress={() => router.push(`./(projectPage)/${invitation.id}`)}
+              className="mt-5"
             >
               <InvitationCard
                 setModalLoading={setModalLoading}

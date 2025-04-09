@@ -1,15 +1,16 @@
-import { cn } from "@/lib/utils";
-import { router, Stack } from "expo-router";
-import { SafeAreaView, View, Pressable, Text } from "react-native";
+// apps/mobile/app/(clubs)/_layout.tsx (or wherever your clubs Layout is defined)
+import { Stack } from "expo-router";
 
 const Layout = () => {
   return (
-    <Stack screenOptions={{ headerShown: true, title: "clubs" }}>
+    <Stack
+      screenOptions={{
+        headerShown: false, // Hide the default header for all screens
+      }}
+    >
       <Stack.Screen
         name="index"
-        options={{
-          headerShown: false,
-        }}
+        // If you want a custom header for the index screen, add it in the screen itself
       />
       <Stack.Screen
         name="(user-event)"

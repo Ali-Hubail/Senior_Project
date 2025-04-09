@@ -52,7 +52,7 @@ export default function SignIn() {
             description: "You've successfully signed in.",
             variant: "default",
           });
-          router.push("/dashboard");
+          router.push("/");
           router.refresh();
         },
         onError: (ctx: ErrorContext) => {

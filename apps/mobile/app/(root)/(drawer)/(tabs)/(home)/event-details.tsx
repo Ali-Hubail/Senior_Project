@@ -1,8 +1,17 @@
-import { View, Text, Image, Pressable, ActivityIndicator } from "react-native";
+"use client";
+import {
+  View,
+  Text,
+  Image,
+  Pressable,
+  ActivityIndicator,
+  Alert,
+} from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { ArrowLeft, Calendar, Clock, MapPin, Users } from "lucide-react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { api } from "@/lib/trpc-client";
+import JoinButton from "@/components/JoinButton"; // Adjust the import path as necessary
 
 export default function EventDetails() {
   const { id } = useLocalSearchParams() as { id: string };
@@ -11,6 +20,12 @@ export default function EventDetails() {
     isLoading,
     error,
   } = api.events.getEventById.useQuery({ id });
+
+  // Example join handler. Replace with your actual joining logic.
+  const handleJoinEvent = () => {
+    // Your join event API call or navigation logic goes here.
+    Alert.alert("Joined", "You have successfully joined the event!");
+  };
 
   if (isLoading)
     return (
@@ -67,7 +82,7 @@ export default function EventDetails() {
                 {event.title || "No Title"}
               </Text>
               <Text className="text-xl text-emerald-600 font-medium mb-4">
-                {event.eventType || ""}
+                {event.ownerNmae || ""}
               </Text>
               <View className="w-20 h-1 bg-emerald-500 rounded-full" />
             </View>
@@ -142,10 +157,16 @@ export default function EventDetails() {
               </View>
             </View>
 
-            {/* Join Button */}
-            <Pressable className="w-52 py-6 bg-emerald-500 rounded-md items-center justify-center">
-              <Text className="text-lg font-semibold text-white">Join Now</Text>
-            </Pressable>
+            {/* Join Button using JoinButton */}
+            <View className="items-center">
+              <JoinButton
+                onPress={handleJoinEvent}
+                isLoading={false} // Replace with your real loading state if applicable
+                text="Join Now"
+                alertMessage="Are you sure you want to join this event?"
+                // Optionally, add disabled or applied props if needed
+              />
+            </View>
           </View>
         </View>
 

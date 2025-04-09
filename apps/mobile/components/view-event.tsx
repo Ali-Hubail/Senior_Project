@@ -50,17 +50,17 @@ const ViewEvent = ({ event, showCancel }: ViewEventProps) => {
     onMutate: () => {
       setIsPending(true);
     },
-    onError: (error: { message: string | undefined }) => {
+    onError: (error) => {
       console.error(error);
       setIsPending(false);
       Alert.alert("Error", error.message);
     },
   });
 
-  // Navigate to the event details page
-  const handleCardPress = () => {
-    router.push(`/(root)/(drawer)/(tabs)/(home)/event-details?id=${evt.id}`);
-  };
+  // No need for handleCardPress since the card is not clickable anymore
+  // const handleCardPress = () => {
+  //   router.push(`/(root)/(drawer)/(tabs)/(home)/event-details?id=${evt.id}`);
+  // };
 
   // Handle cancel event
   const handleCancelEvent = () => {
@@ -77,11 +77,7 @@ const ViewEvent = ({ event, showCancel }: ViewEventProps) => {
   };
 
   return (
-    <TouchableOpacity
-      onPress={handleCardPress}
-      className="bg-white rounded-lg overflow-hidden shadow-md mx-4 my-2"
-      activeOpacity={0.8}
-    >
+    <View className="bg-white rounded-lg overflow-hidden shadow-md mx-4 my-2">
       {/* Event Image */}
       {evt.eventImage ? (
         <Image
@@ -167,7 +163,7 @@ const ViewEvent = ({ event, showCancel }: ViewEventProps) => {
           )}
         </View>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 };
 

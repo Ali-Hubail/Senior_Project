@@ -27,7 +27,7 @@ export async function authMiddleware(req: NextRequest) {
     },
   });
   if (!session) {
-    return NextResponse.redirect("http://localhost:3000/sign-up");
+    return NextResponse.redirect("http://localhost:3000/sign-in");
   }
   return NextResponse.next();
 }

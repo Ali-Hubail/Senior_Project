@@ -28,18 +28,18 @@ export function getInvitationsCount(userId: string){
     };
 }
 
-export function getCandidates(searchQuery: string) {
-    const {
-        data: apiData_Candidates,
-        isPending: isLoading_Candidates,
-        isError: isError_Candidates,
-    } = searchQuery.length >= 2 
-    ? api.capstone.searchStudents.useQuery({ searchTerm: searchQuery })
-    : api.capstone.getAllStudents.useQuery();
+// export function getCandidates(searchQuery: string) {
+//     const {
+//         data: apiData_Candidates,
+//         isPending: isLoading_Candidates,
+//         isError: isError_Candidates,
+//     } = searchQuery.length >= 2 
+//     ? api.capstone.searchStudents.useQuery({ searchTerm: searchQuery })
+//     : api.capstone.getAllStudents.useQuery();
 
-    return {
-        apiData_Candidates: apiData_Candidates,
-        isLoading_Candidates: isLoading_Candidates,
-        isError_Candidates: isError_Candidates,
-    };
-}
+//     return {
+//         apiData_Candidates: apiData_Candidates,
+//         isLoading_Candidates: isLoading_Candidates,
+//         isError_Candidates: isError_Candidates,
+//     };
+// }

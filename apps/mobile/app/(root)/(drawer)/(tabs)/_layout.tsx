@@ -7,20 +7,28 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const RootLayout = () => {
   const { top } = useSafeAreaInsets();
   return (
-    <Tabs screenOptions={{ headerShown: false }} backBehavior="history">
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: "#4CAF50", // Green color for active tab
+        tabBarInactiveTintColor: "#9E9E9E", // Gray for inactive tabs
+      }}
+      backBehavior="history"
+    >
       <Tabs.Screen
         name="(home)"
         options={{
           tabBarIcon: ({ color }) => (
-            <Ionicons name="home" size={24} color={color} />
+            <Ionicons name="home-outline" size={24} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="(clubs)"
         options={{
+          title: "Clubs",
           tabBarIcon: ({ color }) => (
-            <Ionicons name="people-outline" size={24} color={color} />
+            <Ionicons name="grid-outline" size={24} color={color} />
           ),
         }}
       />
@@ -30,7 +38,7 @@ const RootLayout = () => {
           title: "Profile",
           headerShown: true,
           tabBarIcon: ({ color }) => (
-            <Ionicons name="person" size={24} color={color} />
+            <Ionicons name="person-outline" size={24} color={color} />
           ),
         }}
       />
@@ -40,8 +48,9 @@ const RootLayout = () => {
           title: "Capstone",
           headerShown: true,
           tabBarIcon: ({ color }) => (
-            <Ionicons name="person" size={24} color={color} />
+            <Ionicons name="school-outline" size={24} color={color} />
           ),
+          tabBarActiveTintColor: "#4CAF50", // Blue color for Capstone tab when active
         }}
       />
     </Tabs>

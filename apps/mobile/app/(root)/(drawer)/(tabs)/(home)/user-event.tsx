@@ -38,7 +38,6 @@ const UserEventScreen = () => {
         options={{
           headerShown: true,
           animation: "none",
-          
         }}
       />
       <View className={"p-4"}>
@@ -46,7 +45,16 @@ const UserEventScreen = () => {
           data={events}
           keyExtractor={(item) => item.events.id}
           renderItem={({ item }) => (
-            <ViewEvent event={{ Event: item.events }} showCancel={true} />
+            <ViewEvent
+              event={{
+                Event: {
+                  ...item.events,
+                  eventImage: item.events.image,
+                  ownerImage: null,
+                },
+              }}
+              showCancel={true}
+            />
           )}
           contentContainerStyle={{ paddingBottom: 20 }} // Optional padding for spacing
         />

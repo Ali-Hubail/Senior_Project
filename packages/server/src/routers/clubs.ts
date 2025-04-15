@@ -191,7 +191,7 @@ export const clubsRouter = {
     }),
     
     
-    addClubMember: protectedProcedure
+    acceptClubMember: protectedProcedure
     .input(
       z.object({
         clubId: z.string(),
@@ -265,7 +265,7 @@ export const clubsRouter = {
       return { status: "success", message: "Position updated successfully." };
     }),
 
-    
+
 } satisfies TRPCRouterRecord;
 
 // const eventRoute = new Hono().get("/all",(c)=>{

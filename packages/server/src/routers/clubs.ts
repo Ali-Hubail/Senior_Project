@@ -188,7 +188,57 @@ export const clubsRouter = {
         })
         .from(clubMembers);
       return positions;
-    }) 
+    }),
+    
+    
+    addClubMember: protectedProcedure
+    .input(
+      z.object({
+        clubId: z.string(),
+        userId: z.string(),
+        role: z.string().default("Member"),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to accept membership requests");
+      }
+      
+      // Use a transaction to ensure both operations succeed or fail together
+      return await ctx.db.transaction(async (tx) => {
+        // 1. Update the membership request status to Accepted
+        const updatedRequest = await tx
+          .update(membershipRequest)
+          .set({ status: AttendeeStatus.Accepted })
+          .where(
+            and(
+              eq(membershipRequest.clubId, input.clubId),
+              eq(membershipRequest.userId, input.userId),
+              eq(membershipRequest.status, AttendeeStatus.Pending),
+            ),
+          )
+          .returning();
+        
+        if (updatedRequest.length === 0) {
+          throw new Error("Membership request not found");
+        }
+        
+        // 2. Add the user to club members
+        const newMember = await tx
+          .insert(clubMembers)
+          .values({
+            userId: input.userId,
+            clubId: input.clubId,
+            role: input.role,
+          })
+          .onConflictDoNothing({
+            target: [clubMembers.clubId, clubMembers.userId],
+          })
+          .returning();
+        
+          return { status: "success", message: "Member added successfully" };
+      });
+    }),
 
 } satisfies TRPCRouterRecord;
 

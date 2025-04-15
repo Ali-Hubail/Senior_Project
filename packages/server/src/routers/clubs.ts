@@ -141,6 +141,21 @@ export const clubsRouter = {
       return membershipRequests;
     }),
 
+    getClubMembers: protectedProcedure
+    .input(z.string()) // clubId
+    .query(async ({ ctx, input }) => {
+      const members = await ctx.db
+        .select({
+          userId: clubMembers.userId,
+          name: users.name,
+          email: users.email,
+          position: clubMembers.role,
+        })
+        .from(clubMembers)
+        .innerJoin(users, eq(clubMembers.userId, users.id))
+        .where(eq(clubMembers.clubId, input));
+      return members;
+    }),
 
 } satisfies TRPCRouterRecord;
 

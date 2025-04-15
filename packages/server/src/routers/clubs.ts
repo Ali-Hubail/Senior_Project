@@ -118,6 +118,30 @@ export const clubsRouter = {
         .returning();
       return updatedAttendance;
     }),
+
+    
+    getMembershipRequests: protectedProcedure
+    .input(z.string()) // clubId
+    .query(async ({ ctx, input }) => {
+      const membershipRequests = await ctx.db
+        .select({
+          userId: membershipRequest.userId,
+          name: users.name,
+          email: users.email,
+          status: membershipRequest.status,
+        })
+        .from(membershipRequest)
+        .innerJoin(users, eq(membershipRequest.userId, users.id))
+        .where(
+          and(
+            eq(membershipRequest.clubId, input),
+            eq(membershipRequest.status, AttendeeStatus.Pending),
+          )
+        );
+      return membershipRequests;
+    }),
+
+
 } satisfies TRPCRouterRecord;
 
 // const eventRoute = new Hono().get("/all",(c)=>{

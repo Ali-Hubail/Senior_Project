@@ -180,6 +180,16 @@ export const clubsRouter = {
       return member;
     }),
 
+  getClubPositions: protectedProcedure
+    .query(async ({ ctx }) => {
+      const positions = await ctx.db
+        .selectDistinct({
+          position: clubMembers.role,
+        })
+        .from(clubMembers);
+      return positions;
+    }) 
+
 } satisfies TRPCRouterRecord;
 
 // const eventRoute = new Hono().get("/all",(c)=>{

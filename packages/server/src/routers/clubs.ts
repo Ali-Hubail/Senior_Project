@@ -157,6 +157,29 @@ export const clubsRouter = {
       return members;
     }),
 
+    getClubMember: protectedProcedure
+    .input(
+      z.object({ 
+        userId: z.string(),
+        clubId: z.string() }))  
+    .query(async ({ ctx, input }) => {
+      const member = await ctx.db
+        .select({
+          userId: users.id,
+          name: users.name,
+          email: users.email,
+          position: clubMembers.role,
+        })
+        .from(clubMembers)
+        .innerJoin(users, eq(clubMembers.userId, users.id))
+        .where(
+          and(
+            eq(clubMembers.clubId, input.clubId),
+            eq(users.id, input.userId)
+        ));
+      return member;
+    }),
+
 } satisfies TRPCRouterRecord;
 
 // const eventRoute = new Hono().get("/all",(c)=>{

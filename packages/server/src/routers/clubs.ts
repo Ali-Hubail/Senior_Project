@@ -240,6 +240,32 @@ export const clubsRouter = {
       });
     }),
 
+    modifyMemberPosition: protectedProcedure
+    .input(
+      z.object({
+        clubId: z.string(),
+        userId: z.string(),
+        role: z.string(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to modify member position");
+      }
+      const updatedMember = await ctx.db
+        .update(clubMembers)
+        .set({ role: input.role })
+        .where(
+          and(
+            eq(clubMembers.clubId, input.clubId),
+            eq(clubMembers.userId, input.userId),
+          ),
+        )
+        .returning();
+      return { status: "success", message: "Position updated successfully." };
+    }),
+
+    
 } satisfies TRPCRouterRecord;
 
 // const eventRoute = new Hono().get("/all",(c)=>{

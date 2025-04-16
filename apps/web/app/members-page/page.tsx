@@ -1,15 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-// If you're using Next.js 13 with the App Router, place this file under
-// app/membership/page.tsx or wherever you'd like.
-
-// Import your table components (adjust the import path as necessary):
 import {
   Table,
   TableHeader,
   TableBody,
-  TableFooter, // Use if you want a footer
+  TableFooter,
   TableRow,
   TableHead,
   TableCell,
@@ -20,75 +16,96 @@ import {
   AvatarImage,
   AvatarFallback,
 } from "@repo/ui/components/avatar";
-
-// If you have a button component, import it or replace with a <button> tag:
 import { Button } from "@repo/ui/components/button";
+import { api } from "@/trpc/client";
+import { Router } from "lucide-react";
+import router from "next/router";
 
-// In-memory dummy data (replace with real data or API in the future)
 interface MembershipRequest {
-  id: number;
+  id: String;
   name: string;
   email: string;
+  status: string | null;
 }
 
 interface Member {
-  id: number;
+  id: String;
   name: string;
   email: string;
   position: string;
 }
 
 export default function MembershipPage() {
-  // Dummy membership requests
-  const [requests, setRequests] = useState<MembershipRequest[]>([
-    {
-      id: 101,
-      name: "Reida",
-      email: "reida@example.sa",
-    },
-    {
-      id: 102,
-      name: "Hayder",
-      email: "hayder@example.sa",
-    },
-  ]);
+  const clubId = "78171ea0-3300-435f-b5c5-f283e25a2d83";
 
-  // Dummy members
-  const [members, setMembers] = useState<Member[]>([
-    {
-      id: 1,
-      name: "Alice",
-      email: "alice@example.sa",
-      position: "Member",
-    },
-    {
-      id: 2,
-      name: "Bob",
-      email: "bob@example.sa",
-      position: "Admin",
-    },
-    {
-      id: 3,
-      name: "Bob",
-      email: "bob@example.sa",
-      position: "Admin",
-    },
-    {
-      id: 4,
-      name: "Bob",
-      email: "bob@example.sa",
-      position: "Admin",
-    },
-  ]);
+  // =============================================================================
+  // Requests:
+  const [requests, setRequests] = useState<MembershipRequest[]>([]);
+  const {
+    data: clubMembershipRequests,
+    isPending: clubMembershipRequestsPending,
+    isError: clubMembershipRequestsMembersError,
+    error: MembershipRequestsError,
+  } = api.clubs.getMembershipRequests.useQuery(clubId);
+  React.useEffect(() => {
+    if (clubMembershipRequests) {
+      setRequests(
+        clubMembershipRequests.map((request, i) => ({
+          id: request.userId,
+          name: request.name,
+          email: request.email,
+          status: request.status,
+        })),
+      );
+    }
+  }, [clubMembershipRequests]);
 
+  // =============================================================================
+  // Members:
+  const [members, setMembers] = useState<Member[]>([]);
+  const {
+    data: clubMembers,
+    isPending: clubMembersPending,
+    isError: clubMembersError,
+    error: memberError,
+  } = api.clubs.getClubMembers.useQuery(clubId);
+
+  React.useEffect(() => {
+    if (clubMembers) {
+      setMembers(
+        clubMembers.map((member, i) => ({
+          id: member.userId,
+          name: member.name,
+          email: member.email,
+          position: member.position || "Member",
+        })),
+      );
+    }
+  }, [clubMembers]);
+  // =============================================================================
+  //exceptions:
+  if (clubMembershipRequestsPending || clubMembersPending) {
+    return <div>Loading...</div>;
+  }
+  if (clubMembershipRequestsMembersError || clubMembersError) {
+    const errorMessage =
+      MembershipRequestsError?.message ||
+      memberError?.message ||
+      "Unknown error";
+    return <div>Error: {errorMessage}</div>;
+  }
+  if (!clubMembershipRequests || !clubMembers) {
+    return <div>No club info found.</div>;
+  }
+  // =============================================================================
   // Simple Accept: Move from requests to members
-  const handleAccept = (requestId: number) => {
+  const handleAccept = (requestId: String) => {
     const request = requests.find((r) => r.id === requestId);
     if (!request) return;
 
     // Add a new member. Adjust the "position" if necessary.
     const newMember: Member = {
-      id: members.length + 1, // Temporary ID strategy
+      id: request.id, // Temporary ID strategy
       name: request.name,
       email: request.email,
       position: "Member",
@@ -100,12 +117,13 @@ export default function MembershipPage() {
   };
 
   // Simple Reject: Remove from requests
-  const handleReject = (requestId: number) => {
+  const handleReject = (requestId: String) => {
     setRequests((prev) => prev.filter((r) => r.id !== requestId));
   };
 
   // A placeholder for an Edit member action
-  const handleEditMember = (memberId: number) => {
+  const handleEditMember = (memberId: String) => {
+    router.push(`/members-page/${memberId}?clubId=${clubId}`);
     alert(`Editing member with ID: ${memberId}`);
   };
 
@@ -143,8 +161,8 @@ export default function MembershipPage() {
 
           <TableBody>
             {requests.length > 0 ? (
-              requests.map((req) => (
-                <TableRow key={req.id}>
+              requests.map((req, index) => (
+                <TableRow key={index}>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Avatar>
@@ -214,8 +232,8 @@ export default function MembershipPage() {
 
           <TableBody>
             {members.length > 0 ? (
-              members.map((member) => (
-                <TableRow key={member.id}>
+              members.map((member, index) => (
+                <TableRow key={index}>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Avatar>
@@ -251,7 +269,7 @@ export default function MembershipPage() {
       <div className="flex justify-center mt-4">
         <Button
           variant="default"
-          onClick={() => console.log("clicked")}
+          onClick={() => router.push("/members-page/new")}
           className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-16"
         >
           Add New Member

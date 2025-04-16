@@ -60,7 +60,7 @@ export default function AddOrEditMemberPage() {
                 variant: "default",
             });
             setTimeout(() => {
-                router.push(`/members-page/new`);
+                router.push(`/members-page`);
                 router.refresh();
             }, 4000);
         },

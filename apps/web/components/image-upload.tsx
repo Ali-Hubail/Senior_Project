@@ -49,8 +49,8 @@ export const ImageUpload = ({ onChange, value }: ImageUploadProps) => {
             <UploadDropzone<OurFileRouter, "imageUploader">
               endpoint="imageUploader"
               onClientUploadComplete={(res) => {
-                // Note: Access the fileUrl from the output property.
-                onChange(res?.[0]?.output?.fileUrl);
+                // Note: Access the fileUrl directly from the response.
+                onChange(res?.[0]?.url);
               }}
               onUploadError={(error: Error) => {
                 console.error(error);

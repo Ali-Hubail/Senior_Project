@@ -40,6 +40,8 @@ import {
 } from "@repo/ui/components/card";
 import { UploadButton } from "@/components/upload-button";
 import { EventMetrics } from "./event-metrics";
+import { useUploadThing } from "@/lib/uploadthing";
+import { useState } from "react";
 
 const formSchema = z.object({
   title: z.string().min(2, { message: "Title must be at least 2 characters." }),
@@ -56,6 +58,12 @@ const formSchema = z.object({
     .string()
     .min(10, { message: "Description must be at least 10 characters." }),
   imageUrl: z.string().optional(),
+  imageFile: z
+    .any()
+    .optional()
+    .refine((file) => file instanceof File, {
+      message: "Invalid file type.",
+    }),
 });
 
 export default function EventCreationForm() {
@@ -70,15 +78,33 @@ export default function EventCreationForm() {
       budget: 30000,
       description: "",
       imageUrl: "",
+      imageFile: undefined,
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  const [error, setError] = useState<string | null>(null);
+  const { startUpload, isUploading } = useUploadThing("imageUploader", {
+    onClientUploadComplete: (res) => {
+      if (res && res[0]) {
+        console.log("File uploaded successfully:", res[0].url);
+        form.setValue("imageUrl", res[0].url);
+      }
+
+      setError(null);
+    },
+    onUploadError: (error: Error) => {
+      console.error("Error uploading:", error);
+
+      setError(error.message || "Error uploading file");
+    },
+  });
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    //API EndPoint
     console.log(values);
+
     // Here you would typically send the data to your API
     alert("Event created successfully!");
   }
-
   return (
     <div className="space-y-8">
       <Form {...form}>
@@ -90,19 +116,29 @@ export default function EventCreationForm() {
             <CardContent>
               <FormField
                 control={form.control}
-                name="imageUrl"
+                name="imageFile"
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
                       <UploadButton
                         value={field.value}
-                        onUploadComplete={(url) => field.onChange(url)}
+                        isUploading={isUploading}
+                        setValue={(file) => {
+                          if (file) {
+                            field.onChange(file);
+                          } else {
+                            field.onChange("");
+                          }
+                        }}
                       />
                     </FormControl>
                     <FormDescription>
                       Upload an image for your event. Max size: 4MB.
                     </FormDescription>
                     <FormMessage />
+                    {error && (
+                      <p className="text-sm text-red-500 mt-2">{error}</p>
+                    )}
                   </FormItem>
                 )}
               />

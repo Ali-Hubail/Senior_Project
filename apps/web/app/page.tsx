@@ -1,6 +1,8 @@
+"use client";
 import DashboardChart from "@/components/dashboard-chart";
 import MaxWidthWrapper from "@/components/max-width-wrapper";
 import { Button } from "@repo/ui/components/button";
+import { useRouter } from "next/navigation";
 
 import {
   Card,
@@ -31,12 +33,18 @@ import {
 } from "lucide-react";
 
 const Sidebar = () => {
+  const router = useRouter();
+
   const menuItems = [
     { icon: <Home className="w-4 h-4" />, label: "Home" },
     { icon: <LayoutDashboard className="w-4 h-4" />, label: "Dashboard" },
     { icon: <Wallet className="w-4 h-4" />, label: "Budget" },
     { icon: <MembersIcon className="w-4 h-4" />, label: "Members" },
-    { icon: <EventsIcon className="w-4 h-4" />, label: "Events" },
+    {
+      icon: <EventsIcon className="w-4 h-4" />,
+      label: "Events",
+      path: "/creat-event",
+    },
     { icon: <ClipboardList className="w-4 h-4" />, label: "Plan" },
   ];
 
@@ -51,6 +59,7 @@ const Sidebar = () => {
         {menuItems.map((item, index) => (
           <div
             key={index}
+            onClick={() => item.path && router.push(item.path)}
             className={`flex items-center gap-3 px-4 py-2 rounded-lg cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-800 ${
               item.label === "Dashboard"
                 ? "bg-emerald-500 dark:bg-emerald-700 text-white"

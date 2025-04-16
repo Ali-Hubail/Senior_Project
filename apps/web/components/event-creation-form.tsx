@@ -42,6 +42,10 @@ import { UploadButton } from "@/components/upload-button";
 import { EventMetrics } from "./event-metrics";
 import { useUploadThing } from "@/lib/uploadthing";
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { api } from "@/trpc/client";
+import { useToast } from "@repo/ui/hooks/use-toast";
+import LoadingButton from "./loading-button";
 
 const formSchema = z.object({
   title: z.string().min(2, { message: "Title must be at least 2 characters." }),
@@ -67,6 +71,7 @@ const formSchema = z.object({
 });
 
 export default function EventCreationForm() {
+  const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -86,8 +91,8 @@ export default function EventCreationForm() {
   const { startUpload, isUploading } = useUploadThing("imageUploader", {
     onClientUploadComplete: (res) => {
       if (res && res[0]) {
-        console.log("File uploaded successfully:", res[0].url);
-        form.setValue("imageUrl", res[0].url);
+        console.log("File uploaded successfully:", res[0].ufsUrl);
+        form.setValue("imageUrl", res[0].ufsUrl);
       }
 
       setError(null);
@@ -98,12 +103,38 @@ export default function EventCreationForm() {
       setError(error.message || "Error uploading file");
     },
   });
+  const { mutate } = api.events.createEvent.useMutation({
+    onSuccess: () => {
+      toast({
+        title: "Event has been created successfully",
+        description: "Event has been created successfully",
+        variant: "default",
+      });
+
+      form.reset();
+    },
+    onError: (error) => {
+      console.error("Error creating event:", error);
+      toast({
+        title: "Event Rejected",
+        description: "Try Again Later",
+        variant: "default",
+      });
+    },
+  });
   async function onSubmit(values: z.infer<typeof formSchema>) {
     //API EndPoint
-    console.log(values);
+    await startUpload([values.imageFile]);
+    mutate({
+      title: values.title,
+      description: values.description,
+      eventDate: values.date,
+      location: values.location,
+      capacity: values.seats,
+      image: values.imageUrl,
+    });
 
     // Here you would typically send the data to your API
-    alert("Event created successfully!");
   }
   return (
     <div className="space-y-8">
@@ -329,12 +360,12 @@ export default function EventCreationForm() {
 
           <EventMetrics />
 
-          <Button
-            type="submit"
+          <LoadingButton
+            pending={form.formState.isSubmitting}
             className="w-full bg-[#14AE5C] hover:bg-[#34A853]"
           >
             Create Event
-          </Button>
+          </LoadingButton>
         </form>
       </Form>
     </div>

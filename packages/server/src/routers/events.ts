@@ -284,15 +284,20 @@ export const eventsRouter = {
     .input(createEventInput)
     .mutation(async ({ input, ctx }) => {
       const user = ctx.session.user;
-      let ownerId: string;
-      let clubId: string | null = null;
 
+      if (user.role === "others") {
+        throw new TRPCError({
+          code: "UNAUTHORIZED",
+          message: "User is not authorized to create events.",
+        });
+      }
       if (user.role === "club") {
         // For club administrators:
         const clubAdminsArr = await ctx.db
           .select()
           .from(clubAdmins)
           .where(eq(clubAdmins.userId, user.id));
+
         const clubAdmin = clubAdminsArr[0];
         if (!clubAdmin) {
           throw new TRPCError({
@@ -300,13 +305,11 @@ export const eventsRouter = {
             message: "Club admin record not found for this user.",
           });
         }
-        clubId = clubAdmin.clubId;
-
         // Look up the corresponding event owner record for the club.
         const ownerArr = await ctx.db
           .select()
           .from(eventOwners)
-          .where(eq(eventOwners.club_id, clubId));
+          .where(eq(eventOwners.club_id, clubAdmin.clubId));
         const ownerRecord = ownerArr[0];
         if (!ownerRecord) {
           throw new TRPCError({
@@ -314,14 +317,31 @@ export const eventsRouter = {
             message: "Event owner not found for this club.",
           });
         }
-        ownerId = ownerRecord.id;
-      } else if (["administration", "department"].includes(user.role)) {
+
+        const [newEvent] = await ctx.db
+          .insert(events)
+          .values({
+            title: input.title,
+            description: input.description,
+            eventDate: input.eventDate,
+            location: input.location,
+            capacity: input.capacity,
+            cancellationDeadline: null, // Always null for now.
+            image: input.image,
+            clubId: clubAdmin.clubId,
+            owner_id: ownerRecord.id,
+          })
+          .returning();
+        return newEvent;
+      }
+      if (["administration", "department"].includes(user.role)) {
         // For administration/department admins:
         const adminGroupsArr = await ctx.db
           .select()
           .from(adminGroups)
           .where(eq(adminGroups.user_id, user.id));
         const adminGroup = adminGroupsArr[0];
+
         if (!adminGroup) {
           throw new TRPCError({
             code: "UNAUTHORIZED",
@@ -346,31 +366,23 @@ export const eventsRouter = {
               "Event owner for the admin group not found. Please ensure the admin group is configured with an event owner.",
           });
         }
-        ownerId = ownerRecord.id;
-        clubId = null;
-      } else {
-        throw new TRPCError({
-          code: "UNAUTHORIZED",
-          message: "User not allowed to create events.",
-        });
+        const [newEvent] = await ctx.db
+          .insert(events)
+          .values({
+            title: input.title,
+            description: input.description,
+            eventDate: input.eventDate,
+            location: input.location,
+            capacity: input.capacity,
+            cancellationDeadline: null, // Always null for now.
+            image: input.image,
+            clubId: null,
+            owner_id: ownerRecord.id,
+          })
+          .returning();
+
+        return newEvent;
       }
-
-      const [newEvent] = await ctx.db
-        .insert(events)
-        .values({
-          title: input.title,
-          description: input.description,
-          eventDate: input.eventDate,
-          location: input.location,
-          capacity: input.capacity,
-          cancellationDeadline: null, // Always null for now.
-          image: input.image,
-          clubId: clubId,
-          owner_id: ownerId,
-        })
-        .returning();
-
-      return newEvent;
     }),
 } satisfies TRPCRouterRecord;
 

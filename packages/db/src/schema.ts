@@ -314,15 +314,19 @@ export const membershipRequest = pgTable(
   (t) => [uniqueIndex("membershipRequestId").on(t.clubId, t.userId)],
 );
 
-export const clubAdmins = pgTable("club_admins", {
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  role: text("role").notNull(),
-});
+export const clubAdmins = pgTable(
+  "club_admins",
+  {
+    clubId: uuid("club_id")
+      .notNull()
+      .references(() => clubs.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role").notNull(),
+  },
+  (t) => [primaryKey({ name: "club_admin_pk", columns: [t.clubId, t.userId] })],
+);
 
 export const departments = pgTable("departments", {
   id: uuid("id")

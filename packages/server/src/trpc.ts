@@ -110,9 +110,7 @@ export const adminProcedure = t.procedure
     if (!ctx.session?.user) {
       throw new TRPCError({ code: "UNAUTHORIZED" });
     }
-    if (
-      ["club", "department", "administration"].includes(ctx.session.user.role)
-    ) {
+    if (ctx.session.user.role === "others") {
       throw new TRPCError({ code: "UNAUTHORIZED" });
     }
     return next({

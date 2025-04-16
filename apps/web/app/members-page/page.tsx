@@ -18,24 +18,26 @@ import {
 } from "@repo/ui/components/avatar";
 import { Button } from "@repo/ui/components/button";
 import { api } from "@/trpc/client";
-import { Router } from "lucide-react";
-import router from "next/router";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { useToast } from "@repo/ui/hooks/use-toast";
 
 interface MembershipRequest {
-  id: String;
+  id: string;
   name: string;
   email: string;
   status: string | null;
 }
 
 interface Member {
-  id: String;
+  id: string;
   name: string;
   email: string;
   position: string;
 }
 
 export default function MembershipPage() {
+  const { toast } = useToast();
+  const router = useRouter();
   const clubId = "78171ea0-3300-435f-b5c5-f283e25a2d83";
 
   // =============================================================================
@@ -83,6 +85,61 @@ export default function MembershipPage() {
     }
   }, [clubMembers]);
   // =============================================================================
+
+  const {
+    mutate: acceptClubMemberMutation,
+    data: apiData_acceptClubMember,
+    isPending: isLoading_acceptClubMember,
+    isError: isError_acceptClubMember,
+  } = api.clubs.acceptClubMember.useMutation({
+    onSuccess: (response) => {
+      toast({
+        title: "Success!",
+        description: `You've successfully Accept Member.`,
+        variant: "default",
+      });
+      setTimeout(() => {
+        router.refresh();
+      }, 4000);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAccept = async (requestId: string) => {
+    const request = requests.find((r) => r.id === requestId);
+    if (!request) return;
+
+    const newMember: Member = {
+      id: request.id,
+      name: request.name,
+      email: request.email,
+      position: "Member",
+    };
+
+    setMembers((prev) => [...prev, newMember]);
+    // Remove this request
+    setRequests((prev) => prev.filter((r) => r.id !== requestId));
+    // Call the API to accept the request
+    acceptClubMemberMutation({ clubId: clubId, userId: request.id });
+  };
+
+  // Simple Reject: Remove from requests
+  const handleReject = (requestId: String) => {
+    setRequests((prev) => prev.filter((r) => r.id !== requestId));
+  };
+
+  // A placeholder for an Edit member action
+  const handleEditMember = (memberId: String) => {
+    router.push(`/members-page/${memberId}?clubId=${clubId}`);
+  };
+
+  // =============================================================================
   //exceptions:
   if (clubMembershipRequestsPending || clubMembersPending) {
     return <div>Loading...</div>;
@@ -97,36 +154,6 @@ export default function MembershipPage() {
   if (!clubMembershipRequests || !clubMembers) {
     return <div>No club info found.</div>;
   }
-  // =============================================================================
-  // Simple Accept: Move from requests to members
-  const handleAccept = (requestId: String) => {
-    const request = requests.find((r) => r.id === requestId);
-    if (!request) return;
-
-    // Add a new member. Adjust the "position" if necessary.
-    const newMember: Member = {
-      id: request.id, // Temporary ID strategy
-      name: request.name,
-      email: request.email,
-      position: "Member",
-    };
-
-    setMembers((prev) => [...prev, newMember]);
-    // Remove this request
-    setRequests((prev) => prev.filter((r) => r.id !== requestId));
-  };
-
-  // Simple Reject: Remove from requests
-  const handleReject = (requestId: String) => {
-    setRequests((prev) => prev.filter((r) => r.id !== requestId));
-  };
-
-  // A placeholder for an Edit member action
-  const handleEditMember = (memberId: String) => {
-    router.push(`/members-page/${memberId}?clubId=${clubId}`);
-    alert(`Editing member with ID: ${memberId}`);
-  };
-
   return (
     <div className="p-8 pl-32 pr-32 space-y-10">
       {/* Membership Requests Table */}
@@ -178,7 +205,7 @@ export default function MembershipPage() {
                   <TableCell className="flex justify-end gap-2">
                     <Button
                       variant="default"
-                      onClick={() => handleAccept(req.id)}
+                      onClick={async () => await handleAccept(req.id)}
                       className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white"
                     >
                       Accept

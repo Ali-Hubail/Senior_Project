@@ -230,7 +230,7 @@ export default function AddOrEditMemberPage() {
                 type="submit"
                 disabled={(isEditing ? isUpdating : isJoining) || isFormIncomplete}
                 variant="default"
-                className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-medium text-lg py-7 rounded-xl transition-all shadow-md hover:shadow-lg active:shadow-sm active:translate-y-0.5 transform"
+                className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-16"
             >
                 {(isEditing ? isUpdating : isJoining) ? (
                 <span className="flex items-center justify-center">

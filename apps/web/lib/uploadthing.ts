@@ -1,4 +1,4 @@
-import { generateReactHelpers } from "@uploadthing/react";
+import { generateReactHelpers, generateUploadButton } from "@uploadthing/react";
 import { UploadDropzone as UploadDropzoneBase } from "@uploadthing/react";
 
 import type { OurFileRouter } from "@/app/api/uploadthing/core";
@@ -8,3 +8,4 @@ export const { useUploadThing, uploadFiles } =
   generateReactHelpers<OurFileRouter>();
 
 export const UploadDropzone = UploadDropzoneBase;
+export const UploadButton = generateUploadButton<OurFileRouter>();

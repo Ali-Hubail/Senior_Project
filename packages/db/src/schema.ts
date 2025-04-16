@@ -19,6 +19,13 @@ import {
 import { join } from "path";
 import { permission, title } from "process";
 
+export const roleEnum = pgEnum("event_owner_type", [
+  "club",
+  "department",
+  "administration",
+  "others",
+]);
+
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -28,11 +35,20 @@ export const users = pgTable("users", {
   image: text("image"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
-  role: text("role"),
+  role: roleEnum("user_role").notNull().default("others"),
   banned: boolean("banned"),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
   isSubscribed: boolean("is_subscribed"),
+});
+
+export const adminGroups = pgTable("admin_groups", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  user_id: text("user_id").notNull(), // The ID of the user who belongs to this group
+  name: text("name").notNull(), // The name of the admin group (e.g. "Marketing Department")
+  type: roleEnum("type").notNull(), // Should be either "administration" or "department"
 });
 
 export const profiles = pgTable("profiles", {
@@ -126,22 +142,15 @@ export const events = pgTable("events", {
   location: text("location", {}), // Location of the event
   capacity: integer("capacity"), // Capacity of the event
   cancellationDeadline: timestamp("cancellation_deadline", {}),
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
+  clubId: uuid("club_id").references(() => clubs.id),
   image: text("image"),
   created_at: timestamp("created_at").notNull().defaultNow(),
   updated_at: timestamp("updated_at"),
   deleted_at: timestamp("deleted_at"),
   owner_id: uuid("owner_id").references(() => eventOwners.id), // Ensure you have a 'clubs' table defined
 });
-
-export const eventOwnerTypeEnum = pgEnum("event_owner_type", [
-  "club",
-  "department",
-  "administration",
-  "others",
-]);
+// ctx user id -> club memebers,
+//
 
 export const eventOwners = pgTable("event_owners", {
   id: uuid("id")
@@ -149,7 +158,7 @@ export const eventOwners = pgTable("event_owners", {
     .default(sql`uuid_generate_v4()`),
   name: text("name").notNull(),
   club_id: uuid("club_id").references(() => clubs.id), // Ensure you have a 'clubs' table defined
-  type: eventOwnerTypeEnum("type").notNull(),
+  type: roleEnum("type").notNull(),
   image: text("image"),
 });
 

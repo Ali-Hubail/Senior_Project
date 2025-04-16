@@ -23,6 +23,7 @@
     "Env": "./env.ts"
   },
   "dependencies": {
+    "@radix-ui/react-dialog": "^1.1.7",
     "@react-native-picker/picker": "^2.11.0",
     "concurrently": "^9.1.2",
     "expo": "~52.0.27",

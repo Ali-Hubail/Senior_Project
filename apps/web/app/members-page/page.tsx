@@ -128,11 +128,49 @@ export default function MembershipPage() {
     // Call the API to accept the request
     acceptClubMemberMutation({ clubId: clubId, userId: request.id });
   };
+  // =============================================================================
+
+  const {
+    mutate: rejectClubMemberMutation,
+    data: apiData_rejectClubMember,
+    isPending: isLoading_rejectClubMember,
+    isError: isError_rejectClubMember,
+  } = api.clubs.updateJoinClubStatus.useMutation({
+    onSuccess: (response) => {
+      toast({
+        title: "Success!",
+        description: `You've successfully Reject Member.`,
+        variant: "default",
+      });
+      setTimeout(() => {
+        router.refresh();
+      }, 1000);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   // Simple Reject: Remove from requests
   const handleReject = (requestId: String) => {
-    setRequests((prev) => prev.filter((r) => r.id !== requestId));
+    const request = requests.find((r) => r.id === requestId);
+    if (!request) return;
+
+    rejectClubMemberMutation({
+      clubID: clubId,
+      userID: request.id,
+      status: "Rejected",
+    });
+
+    setRequests((prevRequests) =>
+      prevRequests.filter((r) => r.id !== requestId),
+    );
   };
+  // =============================================================================
 
   // A placeholder for an Edit member action
   const handleEditMember = (memberId: String) => {

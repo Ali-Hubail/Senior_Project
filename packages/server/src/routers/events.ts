@@ -1,25 +1,37 @@
-import type { TRPCRouterRecord } from "@trpc/server";
-import { protectedProcedure, publicProcedure } from "../trpc";
+import { TRPCError, type TRPCRouterRecord } from "@trpc/server";
+import { adminProcedure, protectedProcedure, publicProcedure } from "../trpc";
 import { and, asc, eq, gte, lt, not, sql } from "drizzle-orm";
 import {
   attendances,
   attendeeStatusEnum,
+  clubAdmins,
   clubMembers,
   clubs,
   eventOwners,
   events,
   membershipRequest,
   users,
+  adminGroups,
 } from "@repo/db/schema";
 import { z } from "zod";
 import { get } from "http";
 import { getValues } from "../lib/utils";
+import { db } from "@repo/db/client";
 const AttendeeStatus = {
   Accepted: "Accepted",
   Rejected: "Rejected",
   Pending: "Pending",
   Cancelled: "Cancelled",
 } as const;
+
+const createEventInput = z.object({
+  title: z.string().min(1),
+  description: z.string().min(1),
+  eventDate: z.date(),
+  location: z.string(),
+  capacity: z.number().int().min(1),
+  image: z.string().optional(), // image URL from Uploadthing
+});
 type AttendeeStatus = (typeof AttendeeStatus)[keyof typeof AttendeeStatus];
 
 export const eventsRouter = {
@@ -264,6 +276,113 @@ export const eventsRouter = {
         )
         .returning();
       return userEvents;
+    }),
+
+  // ... (other queries and mutations)
+
+  createEvent: adminProcedure
+    .input(createEventInput)
+    .mutation(async ({ input, ctx }) => {
+      const user = ctx.session.user;
+
+      if (user.role === "others") {
+        throw new TRPCError({
+          code: "UNAUTHORIZED",
+          message: "User is not authorized to create events.",
+        });
+      }
+      if (user.role === "club") {
+        // For club administrators:
+        const clubAdminsArr = await ctx.db
+          .select()
+          .from(clubAdmins)
+          .where(eq(clubAdmins.userId, user.id));
+
+        const clubAdmin = clubAdminsArr[0];
+        if (!clubAdmin) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Club admin record not found for this user.",
+          });
+        }
+        // Look up the corresponding event owner record for the club.
+        const ownerArr = await ctx.db
+          .select()
+          .from(eventOwners)
+          .where(eq(eventOwners.club_id, clubAdmin.clubId));
+        const ownerRecord = ownerArr[0];
+        if (!ownerRecord) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Event owner not found for this club.",
+          });
+        }
+
+        const [newEvent] = await ctx.db
+          .insert(events)
+          .values({
+            title: input.title,
+            description: input.description,
+            eventDate: input.eventDate,
+            location: input.location,
+            capacity: input.capacity,
+            cancellationDeadline: null, // Always null for now.
+            image: input.image,
+            clubId: clubAdmin.clubId,
+            owner_id: ownerRecord.id,
+          })
+          .returning();
+        return newEvent;
+      }
+      if (["administration", "department"].includes(user.role)) {
+        // For administration/department admins:
+        const adminGroupsArr = await ctx.db
+          .select()
+          .from(adminGroups)
+          .where(eq(adminGroups.user_id, user.id));
+        const adminGroup = adminGroupsArr[0];
+
+        if (!adminGroup) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "User is not associated with any admin group.",
+          });
+        }
+        // Find the eventOwner record matching the admin group.
+        const ownerArr = await ctx.db
+          .select()
+          .from(eventOwners)
+          .where(
+            and(
+              eq(eventOwners.name, adminGroup.name),
+              eq(eventOwners.type, adminGroup.type),
+            ),
+          );
+        const ownerRecord = ownerArr[0];
+        if (!ownerRecord) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message:
+              "Event owner for the admin group not found. Please ensure the admin group is configured with an event owner.",
+          });
+        }
+        const [newEvent] = await ctx.db
+          .insert(events)
+          .values({
+            title: input.title,
+            description: input.description,
+            eventDate: input.eventDate,
+            location: input.location,
+            capacity: input.capacity,
+            cancellationDeadline: null, // Always null for now.
+            image: input.image,
+            clubId: null,
+            owner_id: ownerRecord.id,
+          })
+          .returning();
+
+        return newEvent;
+      }
     }),
 } satisfies TRPCRouterRecord;
 

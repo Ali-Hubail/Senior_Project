@@ -1,0 +1,1 @@
+ALTER TABLE "club_admins" ADD CONSTRAINT "club_admin_pk" PRIMARY KEY("club_id","user_id");

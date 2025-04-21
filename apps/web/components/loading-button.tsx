@@ -1,17 +1,20 @@
+import { cn } from "@/lib/utils";
 import { Button } from "@repo/ui/components/button";
 export default function LoadingButton({
+  className,
   pending,
   children,
   onClick,
 }: {
   pending: boolean;
   children: React.ReactNode;
+  className?: string;
   onClick?: () => void;
 }) {
   return (
     <Button
       onClick={onClick}
-      className="w-full"
+      className={cn("w-full", className)}
       type="submit"
       disabled={pending}
     >

@@ -45,9 +45,9 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
-      isSubscribed: {
-        type: "boolean",
-        required: false,
+      role: {
+        type: "string",
+        required: true,
       },
     },
   },

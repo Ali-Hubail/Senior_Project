@@ -31,6 +31,7 @@ import {
   Calendar as EventsIcon,
   ClipboardList,
 } from "lucide-react";
+import path from "path";
 
 const Sidebar = () => {
   const router = useRouter();
@@ -39,7 +40,11 @@ const Sidebar = () => {
     { icon: <Home className="w-4 h-4" />, label: "Home" },
     { icon: <LayoutDashboard className="w-4 h-4" />, label: "Dashboard" },
     { icon: <Wallet className="w-4 h-4" />, label: "Budget" },
-    { icon: <MembersIcon className="w-4 h-4" />, label: "Members" },
+    {
+      icon: <MembersIcon className="w-4 h-4" />,
+      label: "Members",
+      path: "/members-page",
+    },
     {
       icon: <EventsIcon className="w-4 h-4" />,
       label: "Events",

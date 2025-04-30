@@ -30,6 +30,7 @@ import {
   Users as MembersIcon,
   Calendar as EventsIcon,
   ClipboardList,
+  UserIcon,
 } from "lucide-react";
 import path from "path";
 
@@ -54,6 +55,15 @@ const Sidebar = () => {
       label: "Events",
       path: "/view-event",
     },
+       
+    { icon: <ClipboardList className="w-4 h-4" />, label: "Plan" },
+    {
+      icon: <UserIcon className="w-4 h-4" />,
+      label: "Profile",
+      path: "/profile-page",
+    },
+
+
   ];
 
   return (

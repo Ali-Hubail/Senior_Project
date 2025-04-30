@@ -78,6 +78,41 @@
       "when": 1742366359533,
       "tag": "0010_ancient_giant_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1744793731854,
+      "tag": "0011_lucky_wild_pack",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1744798186553,
+      "tag": "0012_legal_caretaker",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1745979457533,
+      "tag": "0013_busy_ikaris",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1745981681630,
+      "tag": "0014_groovy_zeigeist",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1745996041515,
+      "tag": "0015_chief_energizer",
+      "breakpoints": true
     }
   ]
 }

@@ -15,9 +15,17 @@ import {
   primaryKey,
   uniqueIndex,
   pgEnum,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { join } from "path";
 import { permission, title } from "process";
+
+export const roleEnum = pgEnum("event_owner_type", [
+  "club",
+  "department",
+  "administration",
+  "others",
+]);
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
@@ -28,11 +36,20 @@ export const users = pgTable("users", {
   image: text("image"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
-  role: text("role"),
+  role: roleEnum("user_role").notNull().default("others"),
   banned: boolean("banned"),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
   isSubscribed: boolean("is_subscribed"),
+});
+
+export const adminGroups = pgTable("admin_groups", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  user_id: text("user_id").notNull(), // The ID of the user who belongs to this group
+  name: text("name").notNull(), // The name of the admin group (e.g. "Marketing Department")
+  type: roleEnum("type").notNull(), // Should be either "administration" or "department"
 });
 
 export const profiles = pgTable("profiles", {
@@ -126,22 +143,19 @@ export const events = pgTable("events", {
   location: text("location", {}), // Location of the event
   capacity: integer("capacity"), // Capacity of the event
   cancellationDeadline: timestamp("cancellation_deadline", {}),
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
+  // Exactly one of these should be non-null
+  clubId: uuid("club_id").references(() => clubs.id),
+  departmentId: uuid("department_id").references(() => departments.id),
+  administrationId: uuid("administration_id").references(
+    () => administrations.id,
+  ),
   image: text("image"),
   created_at: timestamp("created_at").notNull().defaultNow(),
   updated_at: timestamp("updated_at"),
   deleted_at: timestamp("deleted_at"),
-  owner_id: uuid("owner_id").references(() => eventOwners.id), // Ensure you have a 'clubs' table defined
 });
-
-export const eventOwnerTypeEnum = pgEnum("event_owner_type", [
-  "club",
-  "department",
-  "administration",
-  "others",
-]);
+// ctx user id -> club memebers,
+//
 
 export const eventOwners = pgTable("event_owners", {
   id: uuid("id")
@@ -149,7 +163,7 @@ export const eventOwners = pgTable("event_owners", {
     .default(sql`uuid_generate_v4()`),
   name: text("name").notNull(),
   club_id: uuid("club_id").references(() => clubs.id), // Ensure you have a 'clubs' table defined
-  type: eventOwnerTypeEnum("type").notNull(),
+  type: roleEnum("type").notNull(),
   image: text("image"),
 });
 
@@ -225,6 +239,8 @@ export const clubs = pgTable("clubs", {
     .notNull()
     .references(() => users.id),
   gender: text({ enum: ["Male", "Female", "Mixed"] }).notNull(),
+  budget: numeric("budget", { precision: 12, scale: 2 }),
+  balance: numeric("balance", { precision: 12, scale: 2 }),
 });
 
 export const clubMembers = pgTable(
@@ -305,24 +321,77 @@ export const membershipRequest = pgTable(
   (t) => [uniqueIndex("membershipRequestId").on(t.clubId, t.userId)],
 );
 
-export const clubAdmins = pgTable("club_admins", {
-  clubId: uuid("club_id")
-    .notNull()
-    .references(() => clubs.id),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  role: text("role").notNull(),
-});
+export const clubAdmins = pgTable(
+  "club_admins",
+  {
+    clubId: uuid("club_id")
+      .notNull()
+      .references(() => clubs.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role").notNull(),
+  },
+  (t) => [primaryKey({ name: "club_admin_pk", columns: [t.clubId, t.userId] })],
+);
 
 export const departments = pgTable("departments", {
   id: uuid("id")
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
   name: text("name").notNull(),
+  image: text("image"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+// Department Members Join Table
+export const departmentMembers = pgTable(
+  "department_members",
+  {
+    departmentId: uuid("department_id")
+      .notNull()
+      .references(() => departments.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role").notNull(),
+    joinedAt: timestamp("joined_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("department_member_unique").on(t.departmentId, t.userId)],
+);
+
+// Administrations Table (e.g., committees or administrative units within departments)
+export const administrations = pgTable("administrations", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("title").notNull(),
+  image: text("image"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Administration Members Join Table
+export const administrationMembers = pgTable(
+  "administration_members",
+  {
+    administrationId: uuid("administration_id")
+      .notNull()
+      .references(() => administrations.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role"),
+    joinedAt: timestamp("joinedAt").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("administration_member_unique").on(
+      t.administrationId,
+      t.userId,
+    ),
+  ],
+);
 
 export const majors = pgTable("majors", {
   id: uuid("id")
@@ -358,6 +427,23 @@ export const attendances = pgTable(
   },
   (t) => [uniqueIndex("eventAttendancesId").on(t.eventId, t.userId)],
 );
+
+export const transactions = pgTable("transactions", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("name").notNull(),
+  invoiceUrl: text("invoice_url"),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(), // Changed float to numeric
+  date: timestamp("date").notNull(),
+  status: text("status", { enum: ["deposit", "withdrawal"] }).notNull(),
+  description: text("description").notNull(),
+  deletedAt: timestamp("deleted_at"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  clubId: uuid("club_id")
+    .notNull()
+    .references(() => clubs.id),
+});
 
 export type Session = InferSelectModel<typeof sessions>;
 export type User = InferSelectModel<typeof users>;

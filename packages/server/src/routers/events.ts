@@ -94,9 +94,7 @@ export const eventsRouter = {
       .orderBy(asc(events.eventDate));
 
     allEvents.forEach((event) => {
-      console.log(
-        `Event ID: ${event.id}, Registered: ${event.registeredCount}/${event.capacity}`,
-      );
+      console.log(`Event ID: ${event.id}, type: ${event.eventType}}`);
     });
 
     return allEvents.map((event) => ({
@@ -167,6 +165,10 @@ export const eventsRouter = {
           events.image,
         )
         .then((results) => results[0]);
+
+      console.log(
+        `Event ID: ${event.id}, Name: ${event.ownerName}, type: ${event.eventType}`,
+      );
 
       return {
         ...event,

@@ -39,7 +39,11 @@ const Sidebar = () => {
   const menuItems = [
     { icon: <Home className="w-4 h-4" />, label: "Home" },
     { icon: <LayoutDashboard className="w-4 h-4" />, label: "Dashboard" },
-    { icon: <Wallet className="w-4 h-4" />, label: "Budget" },
+    {
+      icon: <Wallet className="w-4 h-4" />,
+      label: "Budget",
+      path: "/expenses",
+    },
     {
       icon: <MembersIcon className="w-4 h-4" />,
       label: "Members",
@@ -48,9 +52,8 @@ const Sidebar = () => {
     {
       icon: <EventsIcon className="w-4 h-4" />,
       label: "Events",
-      path: "/creat-event",
+      path: "/view-event",
     },
-    { icon: <ClipboardList className="w-4 h-4" />, label: "Plan" },
   ];
 
   return (

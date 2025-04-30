@@ -5,18 +5,17 @@ import {
   attendances,
   attendeeStatusEnum,
   clubAdmins,
-  clubMembers,
   clubs,
-  eventOwners,
+  departments,
+  administrations,
+  departmentMembers,
+  administrationMembers,
   events,
-  membershipRequest,
-  users,
   adminGroups,
 } from "@repo/db/schema";
 import { z } from "zod";
-import { get } from "http";
 import { getValues } from "../lib/utils";
-import { db } from "@repo/db/client";
+
 const AttendeeStatus = {
   Accepted: "Accepted",
   Rejected: "Rejected",
@@ -32,6 +31,7 @@ const createEventInput = z.object({
   capacity: z.number().int().min(1),
   image: z.string().optional(), // image URL from Uploadthing
 });
+
 type AttendeeStatus = (typeof AttendeeStatus)[keyof typeof AttendeeStatus];
 
 export const eventsRouter = {
@@ -55,52 +55,60 @@ export const eventsRouter = {
         capacity: events.capacity,
         cancellationDeadline: events.cancellationDeadline,
         clubId: events.clubId,
-        ownerImage: eventOwners.image,
+        departmentId: events.departmentId,
+        administrationId: events.administrationId,
+        ownerImage:
+          sql<string>`COALESCE(${clubs.image}, ${departments.image}, ${administrations.image})`.as(
+            "ownerImage",
+          ),
+        eventType:
+          sql<string>`CASE WHEN ${events.clubId} IS NOT NULL THEN 'club' WHEN ${events.departmentId} IS NOT NULL THEN 'department' ELSE 'administration' END`.as(
+            "eventType",
+          ),
         eventImage: events.image,
-        eventType: eventOwners.type,
-        registeredCount: sql<number>`COALESCE(COUNT(attendances.id), 0)`.as(
+        registeredCount: sql<number>`COALESCE(COUNT(${attendances.id}), 0)`.as(
           "registeredCount",
         ),
       })
       .from(events)
-      .leftJoin(eventOwners, eq(events.owner_id, eventOwners.id))
-      .leftJoin(clubs, eq(clubs.id, events.clubId))
+      .leftJoin(clubs, eq(events.clubId, clubs.id))
+      .leftJoin(departments, eq(events.departmentId, departments.id))
+      .leftJoin(
+        administrations,
+        eq(events.administrationId, administrations.id),
+      )
       .leftJoin(
         attendances,
         and(
           eq(attendances.eventId, events.id),
-          eq(attendances.status, "Accepted"),
+          eq(attendances.status, AttendeeStatus.Accepted),
         ),
       )
       .groupBy(
         events.id,
         clubs.image,
-        eventOwners.image,
+        departments.image,
+        administrations.image,
         events.image,
-        eventOwners.type,
       )
       .orderBy(asc(events.eventDate));
 
     allEvents.forEach((event) => {
-      console.log(
-        `Event ID: ${event.id}, Capacity: ${clubs.name}, Registered: ${event.registeredCount}`,
-      );
+      console.log(`Event ID: ${event.id}, type: ${event.eventType}}`);
     });
 
     return allEvents.map((event) => ({
       ...event,
-      isFull: event.registeredCount >= event.capacity!, // Ensure TypeScript doesn't complain
+      isFull:
+        event.capacity != null
+          ? event.registeredCount >= event.capacity
+          : false,
     }));
   }),
 
   getEventById: publicProcedure
-    .input(
-      z.object({
-        id: z.string(),
-      }),
-    )
+    .input(z.object({ id: z.string() }))
     .query(async ({ input, ctx }) => {
-      // Adjust the query based on your schema and joins
       const event = await ctx.db
         .select({
           id: events.id,
@@ -111,39 +119,63 @@ export const eventsRouter = {
           capacity: events.capacity,
           cancellationDeadline: events.cancellationDeadline,
           clubId: events.clubId,
-          ownerImage: eventOwners.image,
+          departmentId: events.departmentId,
+          administrationId: events.administrationId,
+          ownerImage:
+            sql<string>`COALESCE(${clubs.image}, ${departments.image}, ${administrations.image})`.as(
+              "ownerImage",
+            ),
+          ownerName:
+            sql<string>`COALESCE(${clubs.name}, ${departments.name}, ${administrations.name})`.as(
+              "ownerName",
+            ),
           eventImage: events.image,
-          eventType: eventOwners.type,
-          ownerNmae: eventOwners.name,
-          registeredCount: sql<number>`COALESCE(COUNT(attendances.id), 0)`.as(
-            "registeredCount",
-          ),
+          eventType:
+            sql<string>`CASE WHEN ${events.clubId} IS NOT NULL THEN 'club' WHEN ${events.departmentId} IS NOT NULL THEN 'department' ELSE 'administration' END`.as(
+              "eventType",
+            ),
+          registeredCount:
+            sql<number>`COALESCE(COUNT(${attendances.id}), 0)`.as(
+              "registeredCount",
+            ),
         })
         .from(events)
-        .leftJoin(eventOwners, eq(events.owner_id, eventOwners.id))
-        .leftJoin(clubs, eq(clubs.id, events.clubId))
+        .leftJoin(clubs, eq(events.clubId, clubs.id))
+        .leftJoin(departments, eq(events.departmentId, departments.id))
+        .leftJoin(
+          administrations,
+          eq(events.administrationId, administrations.id),
+        )
         .leftJoin(
           attendances,
           and(
             eq(attendances.eventId, events.id),
-            eq(attendances.status, "Accepted"),
+            eq(attendances.status, AttendeeStatus.Accepted),
           ),
         )
         .where(eq(events.id, input.id))
         .groupBy(
           events.id,
           clubs.image,
-          eventOwners.image,
+          departments.image,
+          administrations.image,
+          clubs.name,
+          departments.name,
+          administrations.name,
           events.image,
-          eventOwners.type,
-          eventOwners.name,
         )
-        .orderBy(asc(events.eventDate))
         .then((results) => results[0]);
+
+      console.log(
+        `Event ID: ${event.id}, Name: ${event.ownerName}, type: ${event.eventType}`,
+      );
 
       return {
         ...event,
-        isFull: event.registeredCount >= event.capacity!,
+        isFull:
+          event.capacity != null
+            ? event.registeredCount >= event.capacity
+            : false,
       };
     }),
 
@@ -165,13 +197,13 @@ export const eventsRouter = {
         })
         .returning();
 
-      // If the insert didn't add a row, the user already joined the event
       if (insertedAttendance.length === 0) {
         throw new Error("You have already joined this event.");
       }
 
       return insertedAttendance;
     }),
+
   updateStatus: protectedProcedure
     .input(
       z.object({
@@ -196,47 +228,40 @@ export const eventsRouter = {
         .returning();
       return updatedAttendance;
     }),
+
   previousUserEvents: protectedProcedure.query(async ({ ctx }) => {
     if (!ctx.session) {
       throw new Error("You must be logged in to join an event");
     }
-    const userEvents = await ctx.db
+    return await ctx.db
       .select()
       .from(attendances)
       .innerJoin(events, eq(attendances.eventId, events.id))
       .where(
         and(
-          and(
-            eq(attendances.userId, ctx.session.user.id),
-            eq(attendances.status, AttendeeStatus.Accepted),
-          ),
+          eq(attendances.userId, ctx.session.user.id),
+          eq(attendances.status, AttendeeStatus.Accepted),
           lt(events.eventDate, new Date(Date.now())),
         ),
       );
-    return userEvents;
   }),
+
   upcomingUserEvents: protectedProcedure.query(async ({ ctx }) => {
     if (!ctx.session) {
       throw new Error("You must be logged in to join an event");
     }
-    const userEvents = await ctx.db
+    return await ctx.db
       .select()
       .from(attendances)
       .innerJoin(events, eq(attendances.eventId, events.id))
       .where(
         and(
-          and(
-            and(
-              eq(attendances.userId, ctx.session.user.id),
-              not(eq(attendances.status, AttendeeStatus.Rejected)),
-            ),
-            not(eq(attendances.status, AttendeeStatus.Cancelled)),
-          ),
+          eq(attendances.userId, ctx.session.user.id),
+          not(eq(attendances.status, AttendeeStatus.Rejected)),
+          not(eq(attendances.status, AttendeeStatus.Cancelled)),
           gte(events.eventDate, new Date(Date.now())),
         ),
       );
-
-    return userEvents;
   }),
 
   canceldAttendances: protectedProcedure
@@ -252,14 +277,9 @@ export const eventsRouter = {
           .innerJoin(events, eq(attendances.eventId, events.id))
           .where(
             and(
-              and(
-                eq(attendances.userId, ctx.session.user.id),
-
-                and(
-                  eq(attendances.status, AttendeeStatus.Cancelled),
-                  eq(attendances.status, AttendeeStatus.Rejected),
-                ),
-              ),
+              eq(attendances.userId, ctx.session.user.id),
+              eq(attendances.status, AttendeeStatus.Cancelled),
+              eq(attendances.status, AttendeeStatus.Rejected),
               gte(events.eventDate, new Date(Date.now())),
             ),
           ),
@@ -278,8 +298,6 @@ export const eventsRouter = {
       return userEvents;
     }),
 
-  // ... (other queries and mutations)
-
   createEvent: adminProcedure
     .input(createEventInput)
     .mutation(async ({ input, ctx }) => {
@@ -291,13 +309,17 @@ export const eventsRouter = {
           message: "User is not authorized to create events.",
         });
       }
+
+      // Determine owner by role
+      let clubId: string | null = null;
+      let departmentId: string | null = null;
+      let administrationId: string | null = null;
+
       if (user.role === "club") {
-        // For club administrators:
         const clubAdminsArr = await ctx.db
           .select()
           .from(clubAdmins)
           .where(eq(clubAdmins.userId, user.id));
-
         const clubAdmin = clubAdminsArr[0];
         if (!clubAdmin) {
           throw new TRPCError({
@@ -305,87 +327,51 @@ export const eventsRouter = {
             message: "Club admin record not found for this user.",
           });
         }
-        // Look up the corresponding event owner record for the club.
-        const ownerArr = await ctx.db
+        clubId = clubAdmin.clubId;
+      } else if (user.role === "department") {
+        const deptArr = await ctx.db
           .select()
-          .from(eventOwners)
-          .where(eq(eventOwners.club_id, clubAdmin.clubId));
-        const ownerRecord = ownerArr[0];
-        if (!ownerRecord) {
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "Event owner not found for this club.",
-          });
-        }
-
-        const [newEvent] = await ctx.db
-          .insert(events)
-          .values({
-            title: input.title,
-            description: input.description,
-            eventDate: input.eventDate,
-            location: input.location,
-            capacity: input.capacity,
-            cancellationDeadline: null, // Always null for now.
-            image: input.image,
-            clubId: clubAdmin.clubId,
-            owner_id: ownerRecord.id,
-          })
-          .returning();
-        return newEvent;
-      }
-      if (["administration", "department"].includes(user.role)) {
-        // For administration/department admins:
-        const adminGroupsArr = await ctx.db
-          .select()
-          .from(adminGroups)
-          .where(eq(adminGroups.user_id, user.id));
-        const adminGroup = adminGroupsArr[0];
-
-        if (!adminGroup) {
+          .from(departmentMembers)
+          .where(eq(departmentMembers.userId, user.id));
+        const dept = deptArr[0];
+        if (!dept) {
           throw new TRPCError({
             code: "UNAUTHORIZED",
-            message: "User is not associated with any admin group.",
+            message: "Department admin record not found for this user.",
           });
         }
-        // Find the eventOwner record matching the admin group.
-        const ownerArr = await ctx.db
+        departmentId = dept.departmentId;
+      } else if (user.role === "administration") {
+        const adminArr = await ctx.db
           .select()
-          .from(eventOwners)
-          .where(
-            and(
-              eq(eventOwners.name, adminGroup.name),
-              eq(eventOwners.type, adminGroup.type),
-            ),
-          );
-        const ownerRecord = ownerArr[0];
-        if (!ownerRecord) {
+          .from(administrationMembers)
+          .where(eq(administrationMembers.userId, user.id));
+        const admin = adminArr[0];
+        if (!admin) {
           throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message:
-              "Event owner for the admin group not found. Please ensure the admin group is configured with an event owner.",
+            code: "UNAUTHORIZED",
+            message: "Administration admin record not found for this user.",
           });
         }
-        const [newEvent] = await ctx.db
-          .insert(events)
-          .values({
-            title: input.title,
-            description: input.description,
-            eventDate: input.eventDate,
-            location: input.location,
-            capacity: input.capacity,
-            cancellationDeadline: null, // Always null for now.
-            image: input.image,
-            clubId: null,
-            owner_id: ownerRecord.id,
-          })
-          .returning();
-
-        return newEvent;
+        administrationId = admin.administrationId;
       }
+
+      const [newEvent] = await ctx.db
+        .insert(events)
+        .values({
+          title: input.title,
+          description: input.description,
+          eventDate: input.eventDate,
+          location: input.location,
+          capacity: input.capacity,
+          cancellationDeadline: null,
+          image: input.image,
+          clubId,
+          departmentId,
+          administrationId,
+        })
+        .returning();
+
+      return newEvent;
     }),
 } satisfies TRPCRouterRecord;
-
-// const eventRoute = new Hono().get("/all",(c)=>{
-//   c.
-// })

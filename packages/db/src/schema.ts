@@ -142,12 +142,16 @@ export const events = pgTable("events", {
   location: text("location", {}), // Location of the event
   capacity: integer("capacity"), // Capacity of the event
   cancellationDeadline: timestamp("cancellation_deadline", {}),
+  // Exactly one of these should be non-null
   clubId: uuid("club_id").references(() => clubs.id),
+  departmentId: uuid("department_id").references(() => departments.id),
+  administrationId: uuid("administration_id").references(
+    () => administrations.id,
+  ),
   image: text("image"),
   created_at: timestamp("created_at").notNull().defaultNow(),
   updated_at: timestamp("updated_at"),
   deleted_at: timestamp("deleted_at"),
-  owner_id: uuid("owner_id").references(() => eventOwners.id), // Ensure you have a 'clubs' table defined
 });
 // ctx user id -> club memebers,
 //

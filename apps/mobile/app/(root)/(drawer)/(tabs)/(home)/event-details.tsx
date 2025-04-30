@@ -82,7 +82,7 @@ export default function EventDetails() {
                 {event.title || "No Title"}
               </Text>
               <Text className="text-xl text-emerald-600 font-medium mb-4">
-                {event.ownerNmae || ""}
+                {event.ownerName || ""}
               </Text>
               <View className="w-20 h-1 bg-emerald-500 rounded-full" />
             </View>

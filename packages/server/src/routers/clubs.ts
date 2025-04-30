@@ -118,6 +118,154 @@ export const clubsRouter = {
         .returning();
       return updatedAttendance;
     }),
+
+    
+    getMembershipRequests: protectedProcedure
+    .input(z.string()) // clubId
+    .query(async ({ ctx, input }) => {
+      const membershipRequests = await ctx.db
+        .select({
+          userId: membershipRequest.userId,
+          name: users.name,
+          email: users.email,
+          status: membershipRequest.status,
+        })
+        .from(membershipRequest)
+        .innerJoin(users, eq(membershipRequest.userId, users.id))
+        .where(
+          and(
+            eq(membershipRequest.clubId, input),
+            eq(membershipRequest.status, AttendeeStatus.Pending),
+          )
+        );
+      return membershipRequests;
+    }),
+
+    getClubMembers: protectedProcedure
+    .input(z.string()) // clubId
+    .query(async ({ ctx, input }) => {
+      const members = await ctx.db
+        .select({
+          userId: clubMembers.userId,
+          name: users.name,
+          email: users.email,
+          position: clubMembers.role,
+        })
+        .from(clubMembers)
+        .innerJoin(users, eq(clubMembers.userId, users.id))
+        .where(eq(clubMembers.clubId, input));
+      return members;
+    }),
+
+    getMemberDetails: protectedProcedure
+    .input(
+      z.object({ 
+        userId: z.string(),
+        clubId: z.string() }))  
+    .query(async ({ ctx, input }) => {
+      const member = await ctx.db
+        .select({
+          userId: users.id,
+          name: users.name,
+          email: users.email,
+          position: clubMembers.role,
+        })
+        .from(clubMembers)
+        .innerJoin(users, eq(clubMembers.userId, users.id))
+        .where(
+          and(
+            eq(clubMembers.clubId, input.clubId),
+            eq(users.id, input.userId)
+        ));
+      return member;
+    }),
+
+  getClubPositions: protectedProcedure
+    .query(async ({ ctx }) => {
+      const positions = await ctx.db
+        .selectDistinct({
+          position: clubMembers.role,
+        })
+        .from(clubMembers);
+      return positions;
+    }),
+    
+    
+    acceptClubMember: protectedProcedure
+    .input(
+      z.object({
+        clubId: z.string(),
+        userId: z.string(),
+        role: z.string().default("Member"),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to accept membership requests");
+      }
+      
+      // Use a transaction to ensure both operations succeed or fail together
+      return await ctx.db.transaction(async (tx) => {
+        // 1. Update the membership request status to Accepted
+        const updatedRequest = await tx
+          .update(membershipRequest)
+          .set({ status: AttendeeStatus.Accepted })
+          .where(
+            and(
+              eq(membershipRequest.clubId, input.clubId),
+              eq(membershipRequest.userId, input.userId),
+              eq(membershipRequest.status, AttendeeStatus.Pending),
+            ),
+          )
+          .returning();
+        
+        if (updatedRequest.length === 0) {
+          throw new Error("Membership request not found");
+        }
+        
+        // 2. Add the user to club members
+        const newMember = await tx
+          .insert(clubMembers)
+          .values({
+            userId: input.userId,
+            clubId: input.clubId,
+            role: input.role,
+          })
+          .onConflictDoNothing({
+            target: [clubMembers.clubId, clubMembers.userId],
+          })
+          .returning();
+        
+          return { status: "success", message: "Member added successfully" };
+      });
+    }),
+
+    modifyMemberPosition: protectedProcedure
+    .input(
+      z.object({
+        clubId: z.string(),
+        userId: z.string(),
+        role: z.string(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.session) {
+        throw new Error("You must be logged in to modify member position");
+      }
+      const updatedMember = await ctx.db
+        .update(clubMembers)
+        .set({ role: input.role })
+        .where(
+          and(
+            eq(clubMembers.clubId, input.clubId),
+            eq(clubMembers.userId, input.userId),
+          ),
+        )
+        .returning();
+      return { status: "success", message: "Position updated successfully." };
+    }),
+
+
 } satisfies TRPCRouterRecord;
 
 // const eventRoute = new Hono().get("/all",(c)=>{

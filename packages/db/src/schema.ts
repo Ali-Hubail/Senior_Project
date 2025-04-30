@@ -15,6 +15,7 @@ import {
   primaryKey,
   uniqueIndex,
   pgEnum,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { join } from "path";
 import { permission, title } from "process";
@@ -142,12 +143,17 @@ export const events = pgTable("events", {
   location: text("location", {}), // Location of the event
   capacity: integer("capacity"), // Capacity of the event
   cancellationDeadline: timestamp("cancellation_deadline", {}),
+  // Exactly one of these should be non-null
   clubId: uuid("club_id").references(() => clubs.id),
+  departmentId: uuid("department_id").references(() => departments.id),
+  administrationId: uuid("administration_id").references(
+    () => administrations.id,
+  ),
   image: text("image"),
   created_at: timestamp("created_at").notNull().defaultNow(),
   updated_at: timestamp("updated_at"),
   deleted_at: timestamp("deleted_at"),
-  owner_id: uuid("owner_id").references(() => eventOwners.id), // Ensure you have a 'clubs' table defined
+  budget: numeric("budget", { precision: 12, scale: 2 }),
 });
 // ctx user id -> club memebers,
 //
@@ -234,6 +240,8 @@ export const clubs = pgTable("clubs", {
     .notNull()
     .references(() => users.id),
   gender: text({ enum: ["Male", "Female", "Mixed"] }).notNull(),
+  budget: numeric("budget", { precision: 12, scale: 2 }),
+  balance: numeric("balance", { precision: 12, scale: 2 }),
 });
 
 export const clubMembers = pgTable(
@@ -333,9 +341,58 @@ export const departments = pgTable("departments", {
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
   name: text("name").notNull(),
+  image: text("image"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+// Department Members Join Table
+export const departmentMembers = pgTable(
+  "department_members",
+  {
+    departmentId: uuid("department_id")
+      .notNull()
+      .references(() => departments.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role").notNull(),
+    joinedAt: timestamp("joined_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("department_member_unique").on(t.departmentId, t.userId)],
+);
+
+// Administrations Table (e.g., committees or administrative units within departments)
+export const administrations = pgTable("administrations", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("title").notNull(),
+  image: text("image"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Administration Members Join Table
+export const administrationMembers = pgTable(
+  "administration_members",
+  {
+    administrationId: uuid("administration_id")
+      .notNull()
+      .references(() => administrations.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role"),
+    joinedAt: timestamp("joinedAt").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("administration_member_unique").on(
+      t.administrationId,
+      t.userId,
+    ),
+  ],
+);
 
 export const majors = pgTable("majors", {
   id: uuid("id")
@@ -371,6 +428,23 @@ export const attendances = pgTable(
   },
   (t) => [uniqueIndex("eventAttendancesId").on(t.eventId, t.userId)],
 );
+
+export const transactions = pgTable("transactions", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("name").notNull(),
+  invoiceUrl: text("invoice_url"),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(), // Changed float to numeric
+  date: timestamp("date").notNull(),
+  status: text("status", { enum: ["deposit", "withdrawal"] }).notNull(),
+  description: text("description").notNull(),
+  deletedAt: timestamp("deleted_at"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  clubId: uuid("club_id")
+    .notNull()
+    .references(() => clubs.id),
+});
 
 export type Session = InferSelectModel<typeof sessions>;
 export type User = InferSelectModel<typeof users>;

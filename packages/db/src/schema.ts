@@ -333,9 +333,58 @@ export const departments = pgTable("departments", {
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
   name: text("name").notNull(),
+  image: text("image"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+// Department Members Join Table
+export const departmentMembers = pgTable(
+  "department_members",
+  {
+    departmentId: uuid("department_id")
+      .notNull()
+      .references(() => departments.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role").notNull(),
+    joinedAt: timestamp("joined_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("department_member_unique").on(t.departmentId, t.userId)],
+);
+
+// Administrations Table (e.g., committees or administrative units within departments)
+export const administrations = pgTable("administrations", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("title").notNull(),
+  image: text("image"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Administration Members Join Table
+export const administrationMembers = pgTable(
+  "administration_members",
+  {
+    administrationId: uuid("administration_id")
+      .notNull()
+      .references(() => administrations.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role"),
+    joinedAt: timestamp("joinedAt").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("administration_member_unique").on(
+      t.administrationId,
+      t.userId,
+    ),
+  ],
+);
 
 export const majors = pgTable("majors", {
   id: uuid("id")

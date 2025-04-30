@@ -44,7 +44,7 @@ export const expensesRouter = createTRPCRouter({
   addTransaction: protectedProcedure
     .input(
       z.object({
-        invoiceUrl: z.string().url(),
+        invoiceUrl: z.string().url().or(z.literal("")),
         amount: z.number().positive(),
         date: z.date(),
         status: z.enum(["deposit", "withdrawal"]),

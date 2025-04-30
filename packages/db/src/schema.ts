@@ -15,6 +15,7 @@ import {
   primaryKey,
   uniqueIndex,
   pgEnum,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { join } from "path";
 import { permission, title } from "process";
@@ -238,6 +239,8 @@ export const clubs = pgTable("clubs", {
     .notNull()
     .references(() => users.id),
   gender: text({ enum: ["Male", "Female", "Mixed"] }).notNull(),
+  budget: numeric("budget", { precision: 12, scale: 2 }),
+  balance: numeric("balance", { precision: 12, scale: 2 }),
 });
 
 export const clubMembers = pgTable(
@@ -424,6 +427,23 @@ export const attendances = pgTable(
   },
   (t) => [uniqueIndex("eventAttendancesId").on(t.eventId, t.userId)],
 );
+
+export const transactions = pgTable("transactions", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  name: text("name").notNull(),
+  invoiceUrl: text("invoice_url"),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(), // Changed float to numeric
+  date: timestamp("date").notNull(),
+  status: text("status", { enum: ["deposit", "withdrawal"] }).notNull(),
+  description: text("description").notNull(),
+  deletedAt: timestamp("deleted_at"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  clubId: uuid("club_id")
+    .notNull()
+    .references(() => clubs.id),
+});
 
 export type Session = InferSelectModel<typeof sessions>;
 export type User = InferSelectModel<typeof users>;

@@ -56,21 +56,31 @@ const Sidebar = () => {
         </h2>
       </div>
       <div className="flex flex-col gap-2">
-        {menuItems.map((item, index) => (
-          <div
-            key={index}
-            onClick={() => router.push(item.path!)}
-            className={cn(
-              `flex items-center gap-3 px-4 py-2 rounded-lg cursor-pointer`,
-              pathname.includes(item.path!)
-                ? "bg-emerald-500 dark:bg-emerald-700 text-white hover:bg-emerald-600 dark:hover:bg-emerald-600"
-                : "text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800",
-            )}
-          >
-            {item.icon}
-            <span className="text-sm">{item.label}</span>
-          </div>
-        ))}
+        {menuItems.map((item, index) => {
+          const isActive = item.path
+            ? // if it’s the root page, only match exactly “/”
+              item.path === "/"
+              ? pathname === item.path
+              : // otherwise match any sub-route under it
+                pathname.startsWith(item.path)
+            : false;
+
+          return (
+            <div
+              key={index}
+              onClick={() => router.push(item.path!)}
+              className={cn(
+                "flex items-center gap-3 px-4 py-2 rounded-lg cursor-pointer",
+                isActive
+                  ? "bg-emerald-500 dark:bg-emerald-700 text-white hover:bg-emerald-600 dark:hover:bg-emerald-600"
+                  : "text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800",
+              )}
+            >
+              {item.icon}
+              <span className="text-sm">{item.label}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

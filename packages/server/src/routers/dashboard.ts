@@ -55,5 +55,27 @@ export const dashboardRouter = {
     };
     }),
 
+    getLatestMembers: protectedProcedure
+    .input(z.object({
+    clubId: z.string(), // Accept clubId as input
+    limit: z.number().optional().default(5), // Default to 5 if no limit is provided
+    }))
+    .mutation(async ({ ctx, input }) => {
+    const members = await ctx.db
+	.select({
+		id: users.id,
+		name: users.name,
+		createdAt: users.createdAt,
+		eventName: events.title,
+		})
+		.from(clubMembers)
+      .leftJoin(users, sql`${users.id} = ${clubMembers.userId}`) // Join with users table
+      .leftJoin(events, sql`${events.clubId} = ${clubMembers.clubId}`)
+      .where(sql`${clubMembers.clubId} = ${input.clubId}`) // Use clubId in the where condition
+      .orderBy(desc(users.createdAt))
+      .limit(input.limit); // Default to 5 if no limit is provided
+    
+    return members;
+  }),
 
 } satisfies TRPCRouterRecord;

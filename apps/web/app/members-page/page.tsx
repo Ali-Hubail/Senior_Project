@@ -15,6 +15,7 @@ import { Button } from "@repo/ui/components/button";
 import { api } from "@/trpc/client";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useToast } from "@repo/ui/hooks/use-toast";
+import Sidebar from "@/components/sidebar";
 
 interface MembershipRequest {
   id: string;
@@ -188,153 +189,157 @@ export default function MembershipPage() {
     return <div>No club info found.</div>;
   }
   return (
-    <div className="p-8 pl-32 pr-32 space-y-10">
-      {/* Membership Requests Table */}
-
-      <div>
-        <h2 className="text-xl font-semibold mb-2 mt-20">
-          Membership Requests
-        </h2>
-        <div className="flex items-center mb-12">
-          <h3 className="text-md font-semibold mb-2 mt-1 text-muted-foreground">
-            Total Applications
-          </h3>
-          <div className="text-sm font-bold bg-green-500 ml-2 bg-opacity-20 text-green-900 rounded-lg px-3 py-1">
-            {requests.length}
-          </div>
-        </div>
-
-        <Table>
-          <TableCaption>
-            {requests.length === 0 && "No membership requests at the moment."}
-          </TableCaption>
-
-          <TableHeader>
-            <TableRow>
-              <TableHead>Candidate Name</TableHead>
-              <TableHead>Email</TableHead>
-              {/* Right-align the “Actions” column header */}
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {requests.length > 0 ? (
-              requests.map((req, index) => (
-                <TableRow key={index}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Avatar>
-                        <AvatarFallback className="bg-green-500 text-green-900 bg-opacity-20">
-                          {req.name.charAt(0).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="pl-2">{req.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>{req.email}</TableCell>
-                  {/* Right-align the buttons (flex + justify-end will push them to the right) */}
-                  <TableCell className="flex justify-end gap-2">
-                    <Button
-                      variant="default"
-                      onClick={async () => await handleAccept(req.id)}
-                      className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white"
-                    >
-                      Accept
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      onClick={() => handleReject(req.id)}
-                      className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white "
-                    >
-                      Reject
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={3}>No requests found.</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Members Table */}
-      <div>
-        <div className="flex flex-row justify-between">
+    <div className="flex">
+      <Sidebar />
+      <div className="flex-1 ml-64">
+        <div className="p-8 pl-32 pr-32 space-y-10">
           <div>
-            <h2 className="text-xl font-semibold mb-2">Members</h2>
+            <h2 className="text-xl font-semibold mb-2 mt-20">
+              Membership Requests
+            </h2>
             <div className="flex items-center mb-12">
               <h3 className="text-md font-semibold mb-2 mt-1 text-muted-foreground">
-                Total Members
+                Total Applications
               </h3>
               <div className="text-sm font-bold bg-green-500 ml-2 bg-opacity-20 text-green-900 rounded-lg px-3 py-1">
-                {members.length}
+                {requests.length}
               </div>
             </div>
+
+            <Table>
+              <TableCaption>
+                {requests.length === 0 &&
+                  "No membership requests at the moment."}
+              </TableCaption>
+
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Candidate Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  {/* Right-align the “Actions” column header */}
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {requests.length > 0 ? (
+                  requests.map((req, index) => (
+                    <TableRow key={index}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Avatar>
+                            <AvatarFallback className="bg-green-500 text-green-900 bg-opacity-20">
+                              {req.name.charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="pl-2">{req.name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{req.email}</TableCell>
+                      {/* Right-align the buttons (flex + justify-end will push them to the right) */}
+                      <TableCell className="flex justify-end gap-2">
+                        <Button
+                          variant="default"
+                          onClick={async () => await handleAccept(req.id)}
+                          className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white"
+                        >
+                          Accept
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          onClick={() => handleReject(req.id)}
+                          className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white "
+                        >
+                          Reject
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={3}>No requests found.</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
           </div>
-          <div className="flex justify-end my-4">
-            <Button
-              variant="default"
-              onClick={() => router.push("/members-page/new")}
-              className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-16"
-            >
-              Add New Member
-            </Button>
+
+          {/* Members Table */}
+          <div>
+            <div className="flex flex-row justify-between">
+              <div>
+                <h2 className="text-xl font-semibold mb-2">Members</h2>
+                <div className="flex items-center mb-12">
+                  <h3 className="text-md font-semibold mb-2 mt-1 text-muted-foreground">
+                    Total Members
+                  </h3>
+                  <div className="text-sm font-bold bg-green-500 ml-2 bg-opacity-20 text-green-900 rounded-lg px-3 py-1">
+                    {members.length}
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-end my-4">
+                <Button
+                  variant="default"
+                  onClick={() => router.push("/members-page/new")}
+                  className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-16"
+                >
+                  Add New Member
+                </Button>
+              </div>
+            </div>
+            <Table>
+              <TableCaption>
+                {members.length === 0 && "There are no current members."}
+              </TableCaption>
+
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Position</TableHead>
+                  {/* Right-align the “Actions” column header */}
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {members.length > 0 ? (
+                  members.map((member, index) => (
+                    <TableRow key={index}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Avatar>
+                            <AvatarFallback className="bg-green-500 text-green-900 bg-opacity-20">
+                              {member.name.charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="pl-2">{member.name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{member.email}</TableCell>
+                      <TableCell>{member.position}</TableCell>
+                      {/* Right-align this cell as well */}
+                      <TableCell className="flex justify-end">
+                        <Button
+                          variant="default"
+                          onClick={() => handleEditMember(member.id)}
+                          className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-6"
+                        >
+                          Edit
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={4}>No members found.</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
           </div>
         </div>
-        <Table>
-          <TableCaption>
-            {members.length === 0 && "There are no current members."}
-          </TableCaption>
-
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Position</TableHead>
-              {/* Right-align the “Actions” column header */}
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {members.length > 0 ? (
-              members.map((member, index) => (
-                <TableRow key={index}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Avatar>
-                        <AvatarFallback className="bg-green-500 text-green-900 bg-opacity-20">
-                          {member.name.charAt(0).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="pl-2">{member.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>{member.email}</TableCell>
-                  <TableCell>{member.position}</TableCell>
-                  {/* Right-align this cell as well */}
-                  <TableCell className="flex justify-end">
-                    <Button
-                      variant="default"
-                      onClick={() => handleEditMember(member.id)}
-                      className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-6"
-                    >
-                      Edit
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={4}>No members found.</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
       </div>
     </div>
   );

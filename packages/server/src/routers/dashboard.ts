@@ -37,6 +37,23 @@ export const dashboardRouter = {
     };
     }),
 
+    getEventsCount: protectedProcedure
+    .input(z.string()) // Accept clubId as input
+    .query(async ({ ctx, input }) => {
+    const count = await ctx.db
+      .select({
+      count: sql<number>`count(${events.id})`,
+      lastWeekCount: sql<number>`count(CASE WHEN DATE(${events.created_at}) >= DATE(NOW() - INTERVAL '7 days') THEN 1 END)`,
+      })
+      .from(clubs)
+      .leftJoin(events, sql`${events.clubId} = ${clubs.id}`) // Join with clubs table
+      .where(sql`${clubs.id} = ${input}`);
+
+    return {
+      count: count[0]?.count || 0,
+      lastWeek: count[0]?.lastWeekCount || 0,
+    };
+    }),
 
 
 } satisfies TRPCRouterRecord;

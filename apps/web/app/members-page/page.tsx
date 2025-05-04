@@ -1,21 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Table,
   TableHeader,
   TableBody,
-  TableFooter,
   TableRow,
   TableHead,
   TableCell,
   TableCaption,
 } from "@repo/ui/components/table";
-import {
-  Avatar,
-  AvatarImage,
-  AvatarFallback,
-} from "@repo/ui/components/avatar";
+import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 import { Button } from "@repo/ui/components/button";
 import { api } from "@/trpc/client";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
@@ -49,7 +44,7 @@ export default function MembershipPage() {
     isError: clubMembershipRequestsMembersError,
     error: MembershipRequestsError,
   } = api.clubs.getMembershipRequests.useQuery(clubId);
-  React.useEffect(() => {
+  useEffect(() => {
     if (clubMembershipRequests) {
       setRequests(
         clubMembershipRequests.map((request, i) => ({
@@ -195,6 +190,7 @@ export default function MembershipPage() {
   return (
     <div className="p-8 pl-32 pr-32 space-y-10">
       {/* Membership Requests Table */}
+
       <div>
         <h2 className="text-xl font-semibold mb-2 mt-20">
           Membership Requests
@@ -210,9 +206,7 @@ export default function MembershipPage() {
 
         <Table>
           <TableCaption>
-            {requests.length === 0
-              ? "No membership requests at the moment."
-              : "Review and accept or reject new membership requests."}
+            {requests.length === 0 && "No membership requests at the moment."}
           </TableCaption>
 
           <TableHeader>
@@ -269,20 +263,31 @@ export default function MembershipPage() {
 
       {/* Members Table */}
       <div>
-        <h2 className="text-xl font-semibold mb-2">Members</h2>
-        <div className="flex items-center mb-12">
-          <h3 className="text-md font-semibold mb-2 mt-1 text-muted-foreground">
-            Total Members
-          </h3>
-          <div className="text-sm font-bold bg-green-500 ml-2 bg-opacity-20 text-green-900 rounded-lg px-3 py-1">
-            {members.length}
+        <div className="flex flex-row justify-between">
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Members</h2>
+            <div className="flex items-center mb-12">
+              <h3 className="text-md font-semibold mb-2 mt-1 text-muted-foreground">
+                Total Members
+              </h3>
+              <div className="text-sm font-bold bg-green-500 ml-2 bg-opacity-20 text-green-900 rounded-lg px-3 py-1">
+                {members.length}
+              </div>
+            </div>
+          </div>
+          <div className="flex justify-end my-4">
+            <Button
+              variant="default"
+              onClick={() => router.push("/members-page/new")}
+              className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-16"
+            >
+              Add New Member
+            </Button>
           </div>
         </div>
         <Table>
           <TableCaption>
-            {members.length === 0
-              ? "There are no current members."
-              : "List of current members with their positions."}
+            {members.length === 0 && "There are no current members."}
           </TableCaption>
 
           <TableHeader>
@@ -330,15 +335,6 @@ export default function MembershipPage() {
             )}
           </TableBody>
         </Table>
-      </div>
-      <div className="flex justify-center mt-4">
-        <Button
-          variant="default"
-          onClick={() => router.push("/members-page/new")}
-          className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-16"
-        >
-          Add New Member
-        </Button>
       </div>
     </div>
   );

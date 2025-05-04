@@ -9,18 +9,12 @@ import TransactionsTable from "../components/TransactionsTable";
 import AddTransactionDialog from "../components/add-transaction-dialog";
 
 export default function DashboardPage() {
-  // Fetch raw transactions
   const {
     data: txnsRaw = [],
     isLoading: loadingTxns,
     refetch,
   } = api.expense.getTransactions.useQuery();
-  const deleteTxn = api.expense.deleteTransaction.useMutation({
-    onSuccess: () => refetch(),
-  });
-  const editTxn = api.expense.editTransaction.useMutation({
-    onSuccess: () => refetch(),
-  });
+
   const addTxn = api.expense.addTransaction.useMutation({
     onSuccess: () => refetch(),
   });
@@ -49,25 +43,6 @@ export default function DashboardPage() {
       );
   }, [txnsRaw, search]);
 
-  const handleDelete = async (id: string) => {
-    if (confirm("Delete this transaction?")) {
-      await deleteTxn.mutateAsync({ id });
-    }
-  };
-
-  const handleEdit = async (
-    data: Partial<(typeof tableTxns)[0]> & { id: string },
-  ) => {
-    await editTxn.mutateAsync({
-      id: data.id,
-      invoiceUrl: data.invoiceUrl!,
-      amount: data.amount!,
-      date: new Date(data.date!),
-      status: data.status!,
-      description: data.description!,
-    });
-  };
-
   const handleAdd = async (input: Omit<(typeof tableTxns)[0], "id">) => {
     await addTxn.mutateAsync({
       invoiceUrl: input.invoiceUrl,
@@ -89,17 +64,11 @@ export default function DashboardPage() {
         onAdd={() => setDialogOpen(true)}
       />
 
-      <TransactionsTable
-        transactions={tableTxns}
-        isLoading={loadingTxns}
-        onDelete={handleDelete}
-        onEdit={handleEdit}
-      />
+      <TransactionsTable transactions={tableTxns} isLoading={loadingTxns} />
 
       <AddTransactionDialog
         isOpen={dialogOpen}
         onClose={() => setDialogOpen(false)}
-        onAddTransaction={handleAdd}
       />
     </main>
   );

@@ -2,7 +2,7 @@ import type { TRPCRouterRecord } from "@trpc/server";
 import { z } from "zod";
 import { protectedProcedure, publicProcedure } from "../trpc";
 import { majors, profiles, users } from "@repo/db/schema";
-import { and, asc, eq, gte, lt, not, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 export const profileRouter = {
   // Gets the current user's profile info (bio, major name, name, image)

@@ -1,14 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { api } from "@/trpc/client";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
 import { useToast } from "@repo/ui/hooks/use-toast";
 
-const ProfilePage: React.FC = () => {
-  const router = useRouter();
+const ProfilePage = () => {
   const {
     data: profile,
     isPending: profileIsLoading,
@@ -34,18 +33,25 @@ const ProfilePage: React.FC = () => {
       toast({ title: "Profile updated!", variant: "default" });
     },
     onError: (err) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({
+        title: "Error",
+        description: err.message,
+        variant: "destructive",
+      });
     },
   });
 
-  const [editMajor, setEditMajor] = React.useState<string>("");
-  const [editBio, setEditBio] = React.useState<string>("");
-  const [editName, setEditName] = React.useState<string>("");
+  const [editMajor, setEditMajor] = useState<string>(profile?.major || "");
+  const [editBio, setEditBio] = useState<string>(profile?.bio ?? "");
+  const [editName, setEditName] = useState<string>(profile?.name || "");
 
-  const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = React.useState<string>(profile?.image || "https://github.com/test-images/png/blob/main/202105/ia-forrest.png?raw=true");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string>(
+    profile?.image ||
+      "https://github.com/test-images/png/blob/main/202105/ia-forrest.png?raw=true",
+  );
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (profile?.image) {
       setAvatarPreview(profile.image);
     }
@@ -61,7 +67,7 @@ const ProfilePage: React.FC = () => {
 
   const handleSave = () => {
     updateProfile({
-      name: editName,
+      name: editName!,
       bio: editBio,
       image: avatarFile?.toString() || "",
       major: majors?.find((m: any) => m.name === editMajor)?.id ?? undefined,
@@ -81,7 +87,8 @@ const ProfilePage: React.FC = () => {
   if (profileError || majorsError) {
     return (
       <div className="p-4 text-center text-red-600 pt-28">
-        Error loading profile: {profileErrorMessage?.message || majorsErrorMessage?.message}
+        Error loading profile:{" "}
+        {profileErrorMessage?.message || majorsErrorMessage?.message}
       </div>
     );
   }
@@ -115,7 +122,10 @@ const ProfilePage: React.FC = () => {
           </label>
         </Button>
         <div className="mt-4 w-full max-w-xs">
-          <Label htmlFor="profile-name" className="block text-center text-gray-700 mb-1">
+          <Label
+            htmlFor="profile-name"
+            className="block text-center text-gray-700 mb-1"
+          >
             Name
           </Label>
           <Input
@@ -157,9 +167,25 @@ const ProfilePage: React.FC = () => {
         >
           {isSaving ? (
             <span className="flex items-center">
-              <svg className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+              <svg
+                className="animate-spin -ml-1 mr-2 h-5 w-5 text-white"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                />
               </svg>
               Saving Changes...
             </span>

@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { FileText, ExternalLink, Trash2, Edit2 } from "lucide-react";
 import { format } from "date-fns";
+import TransactionCell from "./transaction-cell";
 
 type Tx = {
   id: string;
@@ -17,15 +18,11 @@ type Tx = {
 interface TableProps {
   transactions: Tx[];
   isLoading: boolean;
-  onDelete: (id: string) => void;
-  onEdit: (data: Partial<Tx> & { id: string }) => void;
 }
 
 export default function TransactionsTable({
   transactions,
   isLoading,
-  onDelete,
-  onEdit,
 }: TableProps) {
   if (isLoading) {
     return <div className="flex justify-center py-8">Loading…</div>;
@@ -76,12 +73,7 @@ export default function TransactionsTable({
                 </span>
               </td>
               <td className="py-4 px-4 flex gap-2">
-                <button onClick={() => onEdit({ id: t.id })} title="Edit">
-                  <Edit2 size={16} />
-                </button>
-                <button onClick={() => onDelete(t.id)} title="Delete">
-                  <Trash2 size={16} />
-                </button>
+                <TransactionCell transaction={t} />
               </td>
             </tr>
           ))}

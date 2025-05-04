@@ -1,8 +1,6 @@
 "use client";
 import DashboardChart from "@/components/dashboard-chart";
 import MaxWidthWrapper from "@/components/max-width-wrapper";
-import { Button } from "@repo/ui/components/button";
-import { useRouter } from "next/navigation";
 
 import {
   Card,
@@ -24,74 +22,9 @@ import {
   Calendar,
   TrendingUp,
   ArrowUpRight,
-  Home,
-  LayoutDashboard,
-  Wallet,
-  Users as MembersIcon,
-  Calendar as EventsIcon,
-  ClipboardList,
-  UserIcon,
 } from "lucide-react";
-import path from "path";
 
-const Sidebar = () => {
-  const router = useRouter();
-
-  const menuItems = [
-    { icon: <Home className="w-4 h-4" />, label: "Home" },
-    { icon: <LayoutDashboard className="w-4 h-4" />, label: "Dashboard" },
-    {
-      icon: <Wallet className="w-4 h-4" />,
-      label: "Budget",
-      path: "/expenses",
-    },
-    {
-      icon: <MembersIcon className="w-4 h-4" />,
-      label: "Members",
-      path: "/members-page",
-    },
-    {
-      icon: <EventsIcon className="w-4 h-4" />,
-      label: "Events",
-      path: "/view-event",
-    },
-       
-    { icon: <ClipboardList className="w-4 h-4" />, label: "Plan" },
-    {
-      icon: <UserIcon className="w-4 h-4" />,
-      label: "Profile",
-      path: "/profile-page",
-    },
-
-
-  ];
-
-  return (
-    <div className="fixed top-0 left-100 w-80 bg-gray-100 dark:bg-gray-900 h-screen p-4">
-      <div className="mb-6">
-        <h2 className="text-xl font-bold text-green-600 dark:text-green-400">
-          KFUPM Community Admin
-        </h2>
-      </div>
-      <div className="flex flex-col gap-9">
-        {menuItems.map((item, index) => (
-          <div
-            key={index}
-            onClick={() => item.path && router.push(item.path)}
-            className={`flex items-center gap-3 px-4 py-2 rounded-lg cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-800 ${
-              item.label === "Dashboard"
-                ? "bg-emerald-500 dark:bg-emerald-700 text-white"
-                : "text-gray-700 dark:text-gray-300"
-            }`}
-          >
-            {item.icon}
-            <span className="text-sm">{item.label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
+import Sidebar from "@/components/sidebar";
 
 const MyStore = () => {
   const analytics = {

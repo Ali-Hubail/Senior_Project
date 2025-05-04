@@ -47,7 +47,6 @@ const RootLayout = () => {
         name="(capstone)"
         options={{
           title: "Capstone",
-          headerShown: true,
           tabBarIcon: ({ color }) => (
             <Ionicons name="school-outline" size={24} color={color} />
           ),

@@ -415,7 +415,7 @@ export default function IdeaPage() {
     } else if (userType === "member") {
       return (
         <View>
-          <ScrollView className="bg-white shadow-md ">
+          <ScrollView className="bg-white shadow-md mt-3">
             {/* Project Details */}
             <ProjectDetails project={project} />
             {/* Members Details */}
@@ -431,7 +431,7 @@ export default function IdeaPage() {
     } else {
       return (
         <View>
-          <ScrollView className="bg-white shadow-md">
+          <ScrollView className="bg-white shadow-md mt-3">
             {/* Project Details */}
             <ProjectDetails project={project} />
             {/* Members Details */}

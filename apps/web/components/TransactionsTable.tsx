@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { FileText, ExternalLink, Trash2, Edit2 } from "lucide-react";
 import { format } from "date-fns";
 import TransactionCell from "./transaction-cell";
+import { RiyalIcon } from "./riyal-icon";
 
 type Tx = {
   id: string;
@@ -48,7 +49,12 @@ export default function TransactionsTable({
               <td className="py-4 px-4">
                 {format(new Date(t.date), "EEE, dd MMM yyyy")}
               </td>
-              <td className="py-4 px-4">${t.amount.toFixed(2)}</td>
+              <td className="py-4 px-4">
+                {" "}
+                <p>
+                  <RiyalIcon className="w-6 h-6" /> {t.amount.toFixed(2)}
+                </p>
+              </td>
               <td className="py-4 px-4">{t.description}</td>
               <td className="py-4 px-4">
                 {t.invoiceUrl ? (

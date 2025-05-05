@@ -4,6 +4,7 @@
 import React from "react";
 import { PlusCircle, MinusCircle, DollarSign } from "lucide-react";
 import { api } from "@/trpc/client";
+import { RiyalIcon } from "./riyal-icon";
 
 export default function StatsOverview() {
   const { data, isLoading, error } = api.expense.getClubInfo.useQuery();
@@ -62,7 +63,11 @@ export default function StatsOverview() {
             </div>
             <h2 className="text-lg font-medium text-gray-700">{label}</h2>
           </div>
-          <p className="text-3xl font-bold">${value}</p>
+          <p className="text-3xl font-bold">
+            {" "}
+            <RiyalIcon className="w-8 h-8" />
+            {value}
+          </p>
         </div>
       ))}
     </div>

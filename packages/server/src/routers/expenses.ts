@@ -5,6 +5,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { clubMembers, clubs, transactions } from "@repo/db/schema";
+import { PgColumn } from "drizzle-orm/pg-core";
 
 // Helper to fetch the current user's clubId or throw
 async function getUserClubId(ctx: {
@@ -38,6 +39,31 @@ export const expensesRouter = createTRPCRouter({
         and(eq(transactions.clubId, clubId), isNull(transactions.deletedAt)),
       )
       .orderBy(asc(transactions.date));
+  }),
+
+  getMonthlyExpense: protectedProcedure.query(async ({ ctx }) => {
+    const clubId = await getUserClubId(ctx);
+    const dateSql = sql`TO_CHAR(${transactions.date}, 'YYYY-MM-DD')`;
+
+    const monthlyData = await ctx.db
+      .select({
+        // call date_trunc('month', date) via raw SQL
+        month: dateSql.mapWith(String),
+        totalTransaction: transactions.amount,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.clubId, clubId),
+          isNull(transactions.deletedAt),
+          eq(transactions.status, "deposit"),
+        ),
+      )
+      .orderBy(asc(transactions.date));
+    // .groupBy(dateSql);
+    console.log(monthlyData);
+
+    return monthlyData;
   }),
 
   // 2) Add a transaction & update club balance
@@ -244,3 +270,28 @@ export const expensesRouter = createTRPCRouter({
     };
   }),
 });
+function sum(
+  amount: PgColumn<
+    {
+      name: "amount";
+      tableName: "transactions";
+      dataType: "string";
+      columnType: "PgNumeric";
+      data: string;
+      driverParam: string;
+      notNull: true;
+      hasDefault: false;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: undefined;
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    },
+    {},
+    {}
+  >,
+): any {
+  throw new Error("Function not implemented.");
+}

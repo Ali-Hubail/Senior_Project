@@ -79,25 +79,14 @@ const MyStore = () => {
               <h1 className="hidden text-2xl font-semibold text-gray-900 dark:text-gray-100 md:inline">
                 Dashboard
               </h1>
-              <div className="flex gap-4">
-                <Select>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Data Analysis" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                    <SelectItem value="yearly">Yearly</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <div className="flex gap-4"></div>
             </div>
 
-            <div className="flex flex-col justify-center items-center gap-4 md:flex-row">
+            <div className="flex flex-col justify-center items-center gap-4 md:flex-row w-1600 h-1600">
               <Card className="w-full">
                 <CardHeader>
-                  <CardTitle>Daily Revenue</CardTitle>
-                  <CardDescription>Monthly revenue analysis</CardDescription>
+                  <CardTitle>Daily Transactions</CardTitle>
+                  <CardDescription>Daily Transactions</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <DashboardChart />

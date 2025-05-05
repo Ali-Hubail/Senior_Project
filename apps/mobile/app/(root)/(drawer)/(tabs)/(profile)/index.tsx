@@ -9,7 +9,6 @@ import {
   ScrollView,
   StatusBar,
   Platform,
-
 } from "react-native";
 import { useRouter } from "expo-router";
 import { authClient } from "@/lib/auth-client";
@@ -21,7 +20,6 @@ const SettingsScreen = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
-
 
   if (!session) {
     router.replace("/(auth)/sign-in");
@@ -85,7 +83,6 @@ const SettingsScreen = () => {
         />
       ) : hasArrow ? (
         <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
-
       ) : null}
     </TouchableOpacity>
   );
@@ -137,7 +134,7 @@ const SettingsScreen = () => {
         </View>
 
         {/* Appearance Section */}
-        <SectionTitle title="Appearance" />
+        {/* <SectionTitle title="Appearance" />
         <MenuItem
           icon="moon"
           title="Dark Mode"
@@ -145,7 +142,7 @@ const SettingsScreen = () => {
           hasSwitch
           switchValue={isDarkMode}
           onSwitchChange={setIsDarkMode}
-        />
+        /> */}
 
         {/* Preferences Section */}
         <SectionTitle title="Notifications" />
@@ -196,10 +193,11 @@ const SettingsScreen = () => {
         {/* App Info */}
         <View className="mt-8 mb-10 items-center">
           <Text className="text-gray-400 text-xs">Version 1.0.0</Text>
-          <Text className="text-gray-400 text-xs mt-1">© 2025 Your App</Text>
+          <Text className="text-gray-400 text-xs mt-1">
+            © 2025 KFUPM Community
+          </Text>
         </View>
       </ScrollView>
-
     </SafeAreaView>
   );
 };

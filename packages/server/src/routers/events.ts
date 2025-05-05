@@ -105,6 +105,80 @@ export const eventsRouter = {
           : false,
     }));
   }),
+  getEventById: publicProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ input, ctx }) => {
+      const event = await ctx.db
+        .select({
+          id: events.id,
+          title: events.title,
+          description: events.description,
+          eventDate: events.eventDate,
+          location: events.location,
+          capacity: events.capacity,
+          cancellationDeadline: events.cancellationDeadline,
+          clubId: events.clubId,
+          departmentId: events.departmentId,
+          budget: events.budget,
+          administrationId: events.administrationId,
+          ownerImage:
+            sql<string>`COALESCE(${clubs.image}, ${departments.image}, ${administrations.image})`.as(
+              "ownerImage",
+            ),
+          ownerName:
+            sql<string>`COALESCE(${clubs.name}, ${departments.name}, ${administrations.name})`.as(
+              "ownerName",
+            ),
+          eventImage: events.image,
+          eventType:
+            sql<string>`CASE WHEN ${events.clubId} IS NOT NULL THEN 'club' WHEN ${events.departmentId} IS NOT NULL THEN 'department' ELSE 'administration' END`.as(
+              "eventType",
+            ),
+          registeredCount:
+            sql<number>`COALESCE(COUNT(${attendances.id}), 0)`.as(
+              "registeredCount",
+            ),
+        })
+        .from(events)
+        .leftJoin(clubs, eq(events.clubId, clubs.id))
+        .leftJoin(departments, eq(events.departmentId, departments.id))
+        .leftJoin(
+          administrations,
+          eq(events.administrationId, administrations.id),
+        )
+        .leftJoin(
+          attendances,
+          and(
+            eq(attendances.eventId, events.id),
+            eq(attendances.status, AttendeeStatus.Accepted),
+          ),
+        )
+        .where(eq(events.id, input.id))
+        .groupBy(
+          events.id,
+          clubs.image,
+          events.budget,
+          departments.image,
+          administrations.image,
+          clubs.name,
+          departments.name,
+          administrations.name,
+          events.image,
+        )
+        .then((results) => results[0]);
+
+      console.log(
+        `Event ID: ${event.id}, Name: ${event.ownerName}, type: ${event.eventType}`,
+      );
+
+      return {
+        ...event,
+        isFull:
+          event.capacity != null
+            ? event.registeredCount >= event.capacity
+            : false,
+      };
+    }),
 
   joinEvent: protectedProcedure
     .input(z.object({ eventID: z.string() }))

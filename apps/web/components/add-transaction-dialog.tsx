@@ -45,7 +45,7 @@ export default function AddTransactionDialog({
   const { startUpload } = useUploadThing("invoiceUploader", {
     onClientUploadComplete: (res) => {
       if (res?.[0]) {
-        setInvoiceUrl(res[0].url);
+        setInvoiceUrl(res[0].ufsUrl);
         setUploadError("");
       }
       setIsUploading(false);

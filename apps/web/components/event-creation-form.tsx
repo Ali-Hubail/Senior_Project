@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CalendarIcon, MapPinIcon } from "lucide-react";
+import { CalendarIcon, MapPinIcon, Upload, FileText, X } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@repo/ui/lib/utils";
 import { Button } from "@repo/ui/components/button";
@@ -38,7 +38,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@repo/ui/components/card";
-import { UploadButton } from "@/components/upload-button";
 import { EventMetrics } from "./event-metrics";
 import { useUploadThing } from "@/lib/uploadthing";
 import { useState } from "react";
@@ -87,22 +86,26 @@ export default function EventCreationForm() {
     },
   });
 
-  const [error, setError] = useState<string | null>(null);
-  const { startUpload, isUploading } = useUploadThing("imageUploader", {
+  const [fileName, setFileName] = useState<string>("");
+  const [isUploading, setIsUploading] = useState<boolean>(false);
+  const [uploadError, setUploadError] = useState<string>("");
+
+  const { startUpload } = useUploadThing("invoiceUploader", {
     onClientUploadComplete: (res) => {
       if (res && res[0]) {
         console.log("File uploaded successfully:", res[0].ufsUrl);
         form.setValue("imageUrl", res[0].ufsUrl);
+        setUploadError("");
       }
-
-      setError(null);
+      setIsUploading(false);
     },
     onUploadError: (error: Error) => {
       console.error("Error uploading:", error);
-
-      setError(error.message || "Error uploading file");
+      setUploadError(error.message || "Error uploading file");
+      setIsUploading(false);
     },
   });
+
   const { mutate } = api.events.createEvent.useMutation({
     onSuccess: () => {
       toast({
@@ -112,6 +115,7 @@ export default function EventCreationForm() {
       });
 
       form.reset();
+      setFileName("");
     },
     onError: (error) => {
       console.error("Error creating event:", error);
@@ -122,20 +126,51 @@ export default function EventCreationForm() {
       });
     },
   });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setFileName(file.name);
+    form.setValue("imageFile", file);
+
+    try {
+      await startUpload([file]);
+    } catch (error) {
+      console.error("Upload error:", error);
+      setUploadError("Failed to upload file");
+      setIsUploading(false);
+    }
+  };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    //API EndPoint
-    await startUpload([values.imageFile]);
+    // Make sure we have an image URL before submitting
+    if (!values.imageUrl && values.imageFile) {
+      setIsUploading(true);
+      try {
+        await startUpload([values.imageFile]);
+        // The URL will be set by the onClientUploadComplete callback
+        // Wait a moment for the URL to be set
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      } catch (error) {
+        console.error("Failed to upload image before form submission:", error);
+        setUploadError("Failed to upload image. Please try again.");
+        setIsUploading(false);
+        return;
+      }
+    }
+
     mutate({
       title: values.title,
       description: values.description,
       eventDate: values.date,
       location: values.location,
       capacity: values.seats,
-      image: values.imageUrl,
+      image: values.imageUrl || "",
     });
-
-    // Here you would typically send the data to your API
   }
+
   return (
     <div className="space-y-8">
       <Form {...form}>
@@ -151,24 +186,76 @@ export default function EventCreationForm() {
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <UploadButton
-                        value={field.value}
-                        isUploading={isUploading}
-                        setValue={(file) => {
-                          if (file) {
-                            field.onChange(file);
-                          } else {
-                            field.onChange("");
-                          }
-                        }}
-                      />
+                      <div className="border border-dashed rounded p-4 relative">
+                        {form.getValues("imageUrl") ? (
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <FileText size={20} className="text-blue-500" />
+                              <span className="truncate max-w-xs">
+                                {fileName}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                form.setValue("imageUrl", "");
+                                form.setValue("imageFile", null as any);
+                                setFileName("");
+                              }}
+                              className="text-red-500 hover:text-red-700"
+                            >
+                              <X size={16} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center">
+                            {isUploading ? (
+                              <div className="flex items-center gap-2">
+                                <div className="animate-spin text-[#14AE5C]">
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="24"
+                                    height="24"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                                  </svg>
+                                </div>
+                                <span>Uploading...</span>
+                              </div>
+                            ) : (
+                              <>
+                                <Upload
+                                  size={24}
+                                  className="text-gray-400 mb-2"
+                                />
+                                <p className="text-sm text-gray-500">
+                                  Click or drag to upload
+                                </p>
+                              </>
+                            )}
+                          </div>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileChange}
+                          disabled={isUploading}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                      </div>
                     </FormControl>
                     <FormDescription>
                       Upload an image for your event. Max size: 4MB.
                     </FormDescription>
                     <FormMessage />
-                    {error && (
-                      <p className="text-sm text-red-500 mt-2">{error}</p>
+                    {uploadError && (
+                      <p className="text-sm text-red-500 mt-2">{uploadError}</p>
                     )}
                   </FormItem>
                 )}
@@ -272,7 +359,7 @@ export default function EventCreationForm() {
                   control={form.control}
                   name="date"
                   render={({ field }) => (
-                    <FormItem className="flex flex-col">
+                    <FormItem>
                       <FormLabel>Date</FormLabel>
                       <Popover>
                         <PopoverTrigger asChild>
@@ -280,7 +367,7 @@ export default function EventCreationForm() {
                             <Button
                               variant={"outline"}
                               className={cn(
-                                "pl-3 text-left font-normal",
+                                "w-full pl-3 text-left font-normal",
                                 !field.value && "text-muted-foreground",
                               )}
                             >
@@ -358,7 +445,7 @@ export default function EventCreationForm() {
             </CardContent>
           </Card>
 
-          <EventMetrics />
+          {/* <EventMetrics /> */}
 
           <LoadingButton
             pending={form.formState.isSubmitting}

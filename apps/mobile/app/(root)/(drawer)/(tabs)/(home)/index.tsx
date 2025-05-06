@@ -117,7 +117,7 @@ const HomeScreen = () => {
             className="mb-4"
           >
             {universityEvents?.map((item) => (
-              <View key={item.id} className="mr-2">
+              <View key={item.id} className="mr-2 w-96 h-96">
                 <EventCard event={item} />
               </View>
             ))}

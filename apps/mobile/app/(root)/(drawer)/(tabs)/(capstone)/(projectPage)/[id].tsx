@@ -41,6 +41,7 @@ export default function IdeaPage() {
     id: string;
     title: string;
     description: string;
+    image: string | null;
   }
 
   const [toastVisible, setToastVisible] = useState(false); // Controls the modal visibility
@@ -93,7 +94,7 @@ export default function IdeaPage() {
     isError: isError_requests,
   } = api.capstone.getMembershipRequests.useQuery(id.toString());
 
-  const project: Project = apiData_project?.[0]!;
+  const project: Project = apiData_project?.[0]!; // Assuming there is only one project per idea
   const members: Member[] = apiData_members?.map((memmber: Member) => ({
     id: memmber.id,
     name: memmber.name,

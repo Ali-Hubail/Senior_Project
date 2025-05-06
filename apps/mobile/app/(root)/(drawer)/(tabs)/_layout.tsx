@@ -34,16 +34,6 @@ const RootLayout = () => {
         }}
       />
       <Tabs.Screen
-        name="(profile)"
-        options={{
-          title: "Profile",
-          headerShown: true,
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="person-outline" size={24} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="(capstone)"
         options={{
           title: "Capstone",
@@ -51,6 +41,16 @@ const RootLayout = () => {
             <Ionicons name="school-outline" size={24} color={color} />
           ),
           tabBarActiveTintColor: "#4CAF50", // Blue color for Capstone tab when active
+        }}
+      />
+      <Tabs.Screen
+        name="(profile)"
+        options={{
+          title: "Profile",
+          headerShown: true,
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="person-outline" size={24} color={color} />
+          ),
         }}
       />
     </Tabs>

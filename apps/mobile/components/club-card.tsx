@@ -17,7 +17,10 @@ const ClubCard = ({ club }: { club: Club }) => {
   const { mutate } = api.clubs.joinClub.useMutation({
     onSuccess: () => {
       setIsPending(false);
-      Alert.alert("Success", "You have successfully joined the club");
+      Alert.alert(
+        "Success",
+        "You have successfully requeseted joined the club",
+      );
     },
     onMutate: () => {
       setIsPending(true);

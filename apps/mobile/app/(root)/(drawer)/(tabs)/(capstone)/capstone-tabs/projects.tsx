@@ -49,16 +49,14 @@ export default function ProjectsScreen() {
   } = api.capstone.getAllIdeas.useMutation({
     onSuccess: (data) => {
       if (Array.isArray(data)) {
-        const formattedProjects: IdeaCardProps[] = data.map(
-          (project: Project) => ({
-            id: project.id,
-            title: project.title,
-            description: project.description,
-            image: "https://via.placeholder.com/100",
-            seats: `${project.number_of_students ?? 0}/6`,
-            seatsColor: getStudentColor(`${project.number_of_students ?? 0}`),
-          }),
-        );
+        const formattedProjects: IdeaCardProps[] = data.map((project) => ({
+          id: project.id,
+          title: project.title,
+          description: project.description,
+          image: project.image ?? "https://placehold.co/160x160",
+          seats: `${project.number_of_students ?? 0}/6`,
+          seatsColor: getStudentColor(`${project.number_of_students ?? 0}`),
+        }));
         setProjects(formattedProjects);
       } else {
         console.error(
@@ -152,8 +150,6 @@ export default function ProjectsScreen() {
               }
             />
           );
-
-          return null;
         })}
       </ScrollView>
     </View>

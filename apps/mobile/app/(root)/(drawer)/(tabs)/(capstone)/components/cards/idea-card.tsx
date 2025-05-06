@@ -23,7 +23,7 @@ export default function IdeaCard({
       {/* Image */}
       <Image
         source={{
-          uri: "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+          uri: card.image,
         }}
         className="w-32 h-32 rounded-lg mr-4 mt-5"
       />

@@ -60,20 +60,18 @@ export const profileRouter = {
       z.object({
         name: z.string().min(1, "Name is required"),
         bio: z.string().max(255, "Bio is to much").optional(),
-        image: z.string().optional(),
         major: z.string().optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
       const userId = ctx.session.user.id;
-      const { name, bio, image, major } = input;
+      const { name, bio, major } = input;
 
       // Update the profiles table with Drizzle ORM
       await ctx.db
         .update(profiles)
         .set({
           bio,
-          image,
           majorId: major, // assuming major is provided as the major id from the dropdown
         })
         .where(eq(profiles.user_id, userId))
@@ -83,6 +81,35 @@ export const profileRouter = {
       await ctx.db
         .update(users)
         .set({ name })
+        .where(eq(users.id, userId))
+        .execute();
+
+      return { success: true };
+    }),
+
+  updateImage: protectedProcedure
+    .input(
+      z.object({
+        image: z.string(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const userId = ctx.session.user.id;
+      const { image } = input;
+
+      // Update the profiles table with Drizzle ORM
+      await ctx.db
+        .update(profiles)
+        .set({
+          image,
+        })
+        .where(eq(profiles.user_id, userId))
+        .execute();
+
+      // Update the user's name in the users table
+      await ctx.db
+        .update(users)
+        .set({ image })
         .where(eq(users.id, userId))
         .execute();
 

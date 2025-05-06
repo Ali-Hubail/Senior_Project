@@ -183,7 +183,7 @@ const MyStore = () => {
               </Card>
             </div>
 
-            <div className="grid grid-cols-1 gap-6">
+            {/* <div className="grid grid-cols-1 gap-6">
               <Card className="bg-white dark:bg-gray-800">
                 <CardHeader>
                   <CardTitle className="text-lg font-medium">
@@ -229,7 +229,7 @@ const MyStore = () => {
                   </div>
                 </CardContent>
               </Card>
-            </div>
+            </div> */}
           </div>
         </MaxWidthWrapper>
       </div>

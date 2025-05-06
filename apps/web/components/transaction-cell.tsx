@@ -93,7 +93,7 @@ const TransactionCell = ({ transaction }: { transaction: Tx }) => {
                 type="number"
                 step="0.01"
                 min="0"
-                value={transaction.amount}
+                value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 className="w-full px-3 py-2 border rounded"
                 placeholder="0.00"

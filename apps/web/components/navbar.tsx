@@ -1,5 +1,6 @@
 import AuthButtons from "@/components/auth-buttons";
 import Link from "next/link";
+import Image from "next/image";
 
 export default function Navbar() {
   return (
@@ -8,7 +9,18 @@ export default function Navbar() {
         href="/"
         className="text-xl font-bold text-green-600 hover:text-green-700 transition-colors"
       >
-        KFUPM Community Admin
+        <div className="flex flex-row gap-4 items-center">
+          <Image
+            src="https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWbsjte3eSHIyvUeCEVk9zi03axbcurGQRFOftL"
+            alt="logo"
+            height={40}
+            width={40}
+            className="rounded-xl"
+          />
+          <h2 className="text-xl font-bold text-green-600 dark:text-green-400">
+            KFUPM Community
+          </h2>
+        </div>
       </Link>
       <AuthButtons />
     </nav>

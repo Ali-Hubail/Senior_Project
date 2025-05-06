@@ -1,12 +1,12 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
-
+import Image from "next/image";
+import Link from "next/link";
 import {
   LayoutDashboard,
   Wallet,
   Users as MembersIcon,
   Calendar as EventsIcon,
-  ClipboardList,
   UserIcon,
 } from "lucide-react";
 import path from "path";
@@ -50,9 +50,23 @@ const Sidebar = () => {
   return (
     <div className="fixed top-0 left-100 w-80 bg-gray-100 dark:bg-gray-900 h-screen p-4">
       <div className="mb-6">
-        <h2 className="text-xl font-bold text-green-600 dark:text-green-400">
-          KFUPM Community Admin
-        </h2>
+        <Link
+          href="/"
+          className="text-xl font-bold text-green-600 hover:text-green-700 transition-colors"
+        >
+          <div className="flex flex-row gap-4 items-center">
+            <Image
+              src="https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWbsjte3eSHIyvUeCEVk9zi03axbcurGQRFOftL"
+              alt="logo"
+              height={40}
+              width={40}
+              className="rounded-xl"
+            />
+            <h2 className="text-xl font-bold text-green-600 dark:text-green-400">
+              KFUPM Community
+            </h2>
+          </div>
+        </Link>
       </div>
       <div className="flex flex-col gap-2">
         {menuItems.map((item, index) => {

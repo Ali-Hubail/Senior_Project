@@ -33,7 +33,7 @@ const JoinButton = ({
       onPress={handlePress}
       disabled={disabled || isLoading || applied}
       className={`
-        w-40 py-3 rounded-lg items-center justify-center
+        w-40 py-3 rounded-lg items-center justify-center self-end
         ${disabled || applied ? "bg-gray-400 opacity-50" : "bg-green-500"}
         ${isLoading ? "opacity-70" : ""}
       `}

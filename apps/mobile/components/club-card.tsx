@@ -3,6 +3,7 @@ import { Pressable, View, Image, Text, StyleSheet, Alert } from "react-native";
 import JoinButton from "./JoinButton";
 import { api } from "@/lib/trpc-client";
 import { useState } from "react";
+
 type Club = {
   id: string;
   name: string;
@@ -37,14 +38,17 @@ const ClubCard = ({ club }: { club: Club }) => {
         })
       }
     >
-      <Image
-        source={{
-          uri:
-            club.image ??
-            "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
-        }}
-        style={styles.clubImage}
-      />
+      <View style={styles.imageContainer}>
+        <Image
+          source={{
+            uri:
+              club.image ??
+              "https://i2iohbztj6.ufs.sh/f/8kMNzcYyPUWb4r7DBzl0onPULE8HSGTKJc6yXRvgZ9w7Qhxt",
+          }}
+          style={styles.clubImage}
+          resizeMode="contain"
+        />
+      </View>
       <View style={styles.clubInfo}>
         <View style={styles.clubHeader}>
           <Text style={styles.clubName}>{club.name}</Text>
@@ -74,9 +78,16 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     overflow: "hidden",
   },
+  imageContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    height: 120,
+    backgroundColor: "#f8f8f8",
+  },
   clubImage: {
-    width: 200,
-    height: 100,
+    width: "80%",
+    height: "100%",
   },
   clubInfo: {
     padding: 16,
@@ -105,18 +116,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#666",
   },
-  joinButton: {
-    backgroundColor: "#4CAF50",
-    padding: 12,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  joinButtonText: {
-    color: "#fff",
-    fontWeight: "bold",
-  },
 });
+
 export default ClubCard;
-function setIsPending(arg0: boolean) {
-  throw new Error("Function not implemented.");
-}

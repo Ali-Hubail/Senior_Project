@@ -40,7 +40,6 @@ const Sidebar = () => {
       path: "/view-event",
     },
 
-    { icon: <ClipboardList className="w-4 h-4" />, label: "Plan" },
     {
       icon: <UserIcon className="w-4 h-4" />,
       label: "Profile",

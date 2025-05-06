@@ -238,6 +238,7 @@ export const eventsRouter = {
       .select()
       .from(attendances)
       .innerJoin(events, eq(attendances.eventId, events.id))
+      .innerJoin(clubs, eq(events.clubId, clubs.id))
       .where(
         and(
           eq(attendances.userId, ctx.session.user.id),
@@ -255,6 +256,7 @@ export const eventsRouter = {
       .select()
       .from(attendances)
       .innerJoin(events, eq(attendances.eventId, events.id))
+      .innerJoin(clubs, eq(events.clubId, clubs.id))
       .where(
         and(
           eq(attendances.userId, ctx.session.user.id),

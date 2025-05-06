@@ -33,7 +33,7 @@ const Previous = () => {
                   Event: {
                     ...item.events,
                     eventImage: item.events.image,
-                    ownerImage: null,
+                    ownerImage: item.clubs.image,
                   },
                 }}
                 showCancel={false}

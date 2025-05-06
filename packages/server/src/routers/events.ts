@@ -442,4 +442,17 @@ export const eventsRouter = {
 
     return clubEvents;
   }),
+
+  deleteEvent: protectedProcedure
+    .input(z.object({ eventId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const { eventId } = input;
+      const deletedEvent = await ctx.db
+        .update(events)
+        .set({
+          deleted_at: new Date(),
+        })
+        .where(eq(events.id, eventId));
+      return deletedEvent;
+    }),
 } satisfies TRPCRouterRecord;

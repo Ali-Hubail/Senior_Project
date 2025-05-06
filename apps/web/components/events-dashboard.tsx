@@ -19,6 +19,7 @@ import {
 } from "@repo/ui/components/dropdown-menu";
 import { useRouter } from "next/navigation";
 import { api } from "@/trpc/client";
+import { useToast } from "@repo/ui/hooks/use-toast";
 
 export function EventsDashboard() {
   const router = useRouter();
@@ -29,7 +30,27 @@ export function EventsDashboard() {
   } = api.events.getClubEvents.useQuery();
 
   const [currentPage, setCurrentPage] = useState(1);
+  const { toast } = useToast();
   const eventsPerPage = 3;
+  const utils = api.useUtils();
+
+  const { mutate, isPending } = api.events.deleteEvent.useMutation({
+    onSuccess: () => {
+      utils.events.getClubEvents.invalidate();
+      toast({
+        title: "Event deleted",
+        description: "Your event has been deleted.",
+        className: "bg-green-500 text-white",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error deleting event",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   if (isLoading) return <div>Loading events...</div>;
   if (error)
@@ -86,26 +107,32 @@ export function EventsDashboard() {
                       <td className="px-6 py-4 font-medium">{event.budget}</td>
                       <td className="px-6 py-4">
                         <div className="flex justify-end gap-2">
-                          <Button
+                          {/* <Button
                             variant="outline"
                             size="sm"
                             className="bg-white hover:bg-gray-100"
                           >
                             Edit
-                          </Button>
-                          <Button
+                          </Button> */}
+                          {/* <Button
                             variant="outline"
                             size="sm"
                             className="bg-gray-100 hover:bg-gray-200"
                           >
                             Info
-                          </Button>
+                          </Button> */}
                           <Button
                             variant="outline"
                             size="sm"
+                            onClick={() =>
+                              mutate({
+                                eventId: event.id,
+                              })
+                            }
+                            disabled={isPending}
                             className="bg-red-100 text-red-600 hover:bg-red-200 hover:text-red-700 border-red-200"
                           >
-                            Delete
+                            {isPending ? "Deleting..." : "Delete"}
                           </Button>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>

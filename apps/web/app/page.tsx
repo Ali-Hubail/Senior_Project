@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 
 import Sidebar from "@/components/sidebar";
+import DashboardChart2 from "@/components/dashboard-chart2";
 
 const MyStore = () => {
   const analytics = {
@@ -85,7 +86,7 @@ const MyStore = () => {
             <div className="flex flex-col justify-center items-center gap-4 md:flex-row w-1600 h-1600">
               <Card className="w-full">
                 <CardHeader>
-                  <CardTitle>Daily Transactions</CardTitle>
+                  <CardTitle>Daily Deposite</CardTitle>
                   <CardDescription>Daily Transactions</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -95,13 +96,11 @@ const MyStore = () => {
 
               <Card className="w-full">
                 <CardHeader>
-                  <CardTitle>Event Performance</CardTitle>
-                  <CardDescription>
-                    Most requested events distribution
-                  </CardDescription>
+                  <CardTitle>Total Withdrawal</CardTitle>
+                  <CardDescription>Daily Transactions</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <DashboardChart />
+                  <DashboardChart2 />
                 </CardContent>
               </Card>
             </div>

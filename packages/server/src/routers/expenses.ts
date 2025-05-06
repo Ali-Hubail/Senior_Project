@@ -66,6 +66,31 @@ export const expensesRouter = createTRPCRouter({
     return monthlyData;
   }),
 
+  getMonthlyWithdrawal: protectedProcedure.query(async ({ ctx }) => {
+    const clubId = await getUserClubId(ctx);
+    const dateSql = sql`TO_CHAR(${transactions.date}, 'YYYY-MM-DD')`;
+
+    const monthlyData = await ctx.db
+      .select({
+        // call date_trunc('month', date) via raw SQL
+        month: dateSql.mapWith(String),
+        totalTransaction: transactions.amount,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.clubId, clubId),
+          isNull(transactions.deletedAt),
+          eq(transactions.status, "withdrawal"),
+        ),
+      )
+      .orderBy(asc(transactions.date));
+    // .groupBy(dateSql);
+    console.log(monthlyData);
+
+    return monthlyData;
+  }),
+
   // 2) Add a transaction & update club balance
   addTransaction: protectedProcedure
     .input(
